@@ -31,40 +31,26 @@
 })();
 </script>
 <style>
-/* ================================================================================================
-   EASY TWEAKS   -   the numbers you are most likely to want to change. Edit a value, save, refresh. That is all.
-   ------------------------------------------------------------------------------------------------
-   HOW TO READ THIS
-   - "rem" is a size that grows with the screen. 1rem is about one normal line of text
-     (roughly 16px on a laptop, a little bigger on a big monitor). 2rem is twice as big. Decimals are fine (1.5rem).
-   - clamp(smallest, grows-with-the-screen, biggest) stops something from getting too small on a phone or too big on a huge monitor.
-     Example  clamp(5.5rem, 19vw, 17rem):  never under 5.5rem, never over 17rem, and in between it follows the screen width.
-     To make it bigger raise the numbers. To stop it getting enormous lower the LAST number.
-   - Weights: 200 thin   300 light   400 normal   500 medium   600 bold.
-   - Brightness (opacity) goes from 0 (invisible) to 1 (full).
-   - Colours are hex codes like #B8955A.
-   ================================================================================================ */
-:root{
-  /* ---------- THE WHOLE SITE ---------- */
-  --ui-size: clamp(1rem, .65vw + .45rem, 1.3rem);   /* size of EVERYTHING at once. Raise the last number to make the whole site bigger on big screens */
-  --page-max: 105rem;                                /* the widest the content gets on a huge monitor (bigger = fills more of the screen) */
-  --page-side-space: clamp(1.25rem, 4vw, 5rem);     /* empty space left and right of the content (computers and tablets) */
-  --section-space: clamp(3.5rem, 6.5vw, 6.5rem);    /* empty space above and below every section */
-  --radius: 0.875rem;                                /* roundness of cards and panels (0 = square corners) */
-  --radius-small: 0.625rem;                          /* roundness of photos and thumbnails */
-  --button-height: 2.75rem;                          /* height of the gold and outline buttons */
 
-  /* ---------- COLOURS ---------- */
+:root{
+
+  --ui-size: clamp(1rem, .65vw + .45rem, 1.3rem);   
+  --page-max: 105rem;                                
+  --page-side-space: clamp(1.25rem, 4vw, 5rem);    
+  --section-space: clamp(3.5rem, 6.5vw, 6.5rem);   
+  --radius: 0.875rem;                               
+  --radius-small: 0.625rem;                          
+  --button-height: 2.75rem;                          
+
+
   --gold: #B8955A;   --gold-hi: #D3B676;   --gold-deep: #7A5C28;
   --ink: #17150F;    --paper: #F6F4EE;
-  /* the cream and black page colours for light and dark mode are further down: search for  --t-bg  */
 
-  /* ---------- HOME: the big word "Lumo" ---------- */
   --hero-title-size: clamp(5.5rem, min(19vw, 31vh), 17rem);   /* how big */
   --hero-title-weight: 500;                                    /* how heavy: 200 thin ... 600 bold */
   --hero-title-tracking: -.04em;                               /* letter spacing: more negative = letters closer together */
 
-  /* ---------- HOME: the camera screen ---------- */
+
   --cam-value-size: 1.05rem;         /* size of the setting values (ISO 800, F2.8 ...) */
   --cam-label-size: .625rem;         /* the tiny labels above them (ISO, WB ...) */
   --cam-info-size: .75rem;           /* REC, the timecode and the picture-profile tag */
@@ -73,7 +59,7 @@
   --cam-value-opacity: .62;          /* how bright the values are at rest, 0 to 1 */
   --cam-grid-opacity: .14;           /* brightness of the rule-of-thirds lines */
 
-  /* ---------- HOME: the camera focus (the box finds its point, the picture goes soft then snaps sharp) ---------- */
+
   --cam-focus-x: 66.67%;             /* where the focus box sits, from the left edge of the frame (0% left ... 100% right). 66.67% = the right-hand third line */
   --cam-focus-y: 33.33%;             /* where it sits from the top (0% top ... 100% bottom). 33.33% = the upper third line */
   --cam-focus-blur: 4px;             /* how soft the picture gets while the camera hunts. 0px = no hunting, 2px = very light, 6px = obvious */
@@ -82,7 +68,7 @@
   --cam-tap-focus: 1;                /* 1 = clicking or tapping the picture moves the focus point there, 0 = off */
   --cam-focus-idle: 1;               /* 1 = in AF-C the camera now and then refocuses a tiny bit on its own, 0 = off */
 
-  /* ---------- CATALOG PAGE  (how many albums per row is  CONFIG: catalog: { columns } ) ---------- */
+
   --catalog-ratio: 3/2;                                  /* shape of each album picture: 3/2 landscape, 16/9 wider, 4/3 taller */
   --catalog-banner-ratio: 21/9;                          /* shape of an album that sits alone and stretches across the whole row */
   --catalog-title-size: clamp(1.5rem, 2.3vw, 2.75rem);  /* album name under each picture */
@@ -90,14 +76,11 @@
   --catalog-gap-x: clamp(1.25rem, 2.6vw, 3rem);          /* space between albums, sideways */
   --catalog-gap-y: clamp(2.5rem, 5.5vw, 6rem);           /* space between rows of albums */
 
-  /* ---------- ALBUM PAGE ---------- */
+
   --album-title-size: clamp(2.875rem, 10.6vw, 12.25rem); /* the giant album name */
   --album-title-weight: 500;
 }
-/* ---------------------- end of EASY TWEAKS: everything below is the styling engine, no need to edit ---------------------- */
 
-/* Layout concept: a bright cream studio with blackish bands for contrast, a dark hero that behaves like a camera viewfinder,
-   and a rolling ticker of recent albums under the nav. Every surface reads its colors from a scope class (sc-t, sc-t2, sc-i, sc-d). */
 :root{
   --r:var(--radius);--r-s:var(--radius-small);
   --ease:cubic-bezier(.22,.8,.2,1);
@@ -1345,25 +1328,9 @@ html{font-size:var(--ui-size)}
 <svg id="ap" aria-hidden="true" preserveAspectRatio="none"><defs><clipPath id="apClip"><path id="apPath" clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#apClip)"><rect id="apBg" x="0" y="0" fill="#0F0D09"/><g id="apBlades"></g></g><polygon id="apOut" fill="none" stroke="rgba(211,182,118,.9)" stroke-width="1.5"/></svg>
 
 <script>
-/* =====================================================================
-   LUMO SETTINGS  -  this is the only part you need to edit.
-   Photos and videos live in Google Drive. For every file:
-     1. Right-click the file in Drive > Share > General access > "Anyone with the link".
-     2. Copy link, paste it between the quotes below. Full links are fine.
-   Use FILE links (not folder links). Photos: JPG or PNG. Team photos: PNG with a transparent background.
-   Looks (text sizes, weights, brightness, roundness, colours) are NOT here: search for  EASY TWEAKS  near the top of the file.
-   ===================================================================== */
+
 var CONFIG = {
-  /* ---------- FONTS (easy to change) ----------
-     Names must match Google Fonts exactly (fonts.google.com). Pick a font there, copy its name.
-     display  = big headings / brand name        body = paragraphs         mono = only the camera timecode in the hero
-     accent   = the highlighted words in headings (like "every stage") when they settle. Trendy editorial italic.
-     pool     = fonts the highlighted words flip through, one time, when they first appear. Add or remove any names you like.
-                Use  "Name"  for normal fonts, or  "Name:ital@0;1"  if the font has an italic version.
-     flipMs   = how long the flipping lasts (ms). It happens one time, when the word first appears.
-     custom   = your own font files (upload the .woff2/.ttf next to index.html on Vercel), e.g.
-                custom:[{name:"My Font", url:"myfont.woff2"}]  then use "My Font" in any field above.
-     Leave display / body / mono empty ("") to keep the defaults. */
+
   fonts: {
     display: "",
     body:    "",
@@ -1386,18 +1353,12 @@ var CONFIG = {
     flipMs: 1200,
     custom: []
   },
-  /* Logo. Works in light and dark mode:
-       logo      = the normal logo, used on light backgrounds (and on dark ones too if logoDark is empty)
-       logoDark  = optional version made for dark backgrounds (for example a white or gold logo)
-       logoMono  = true turns a single-colour logo into black (light mode) or white (dark mode) automatically.
-                   Use it when you only have one PNG with a transparent background. */
+
   logo:     "1t22Q6tN3MnSkDGYouzBvUytIhNB1DYsG",
   logoDark: "1U4PjwtIARXxuzzbwEScw_9-EedazWfuY",
   logoMono: false,
 
-  /* Browser-tab icon (favicon). Easiest and most reliable: upload a square PNG (at least 256x256, ideally 512x512)
-     to Vercel next to index.html, name it favicon.png, and write "favicon.png" below.
-     A Google Drive link also works. Leave empty to keep the built-in gold "L" icon. */
+
   favicon:  "1BassKqe-3YZ88D5ZNwib7YkMeuO7DuIe",
 
   heroPhoto: "1UFVmoxU0pjAFWeJ29ftk-wzWQftj2w1C",   // studio photo for the home hero (also shown while the video loads)
@@ -1408,51 +1369,24 @@ var CONFIG = {
   phone:   "(+63) 932-504-8023",   // include country code, no spaces. Used for Call and Viber.
   address: "Studio address line",
 
-  /* Social media, shown as icons in the footer. Paste the full link to each page or profile.
-     Only the links you fill in are shown, so leave a name empty ("") to hide it.
-     You can add any name you like: facebook, instagram, tiktok, youtube, x, linkedin, threads, behance, vimeo, pinterest, telegram, whatsapp, viber, website. */
+
   social: { facebook: "https://www.facebook.com/lumoroom.ph/", instagram: "https://www.instagram.com/lumoroom/", tiktok: "https://www.tiktok.com/@lumo.room", youtube: "" },
-  /* REAL BRAND ICONS (optional).
-     The site already has simple built-in icons. To show the official logos instead:
-       1. Make a folder called  icons  next to index.html (in your GitHub repo, so Vercel serves it).
-       2. Drop one file per icon in it, named in lowercase like the key above: instagram.svg, facebook.svg, tiktok.svg, behance.svg, youtube.svg ...
-          One-colour SVG files work best: they follow light and dark mode and turn dark on the gold hover. PNG also works (instagram.png).
-       3. Nothing else to do. If a file is missing, that one icon keeps the built-in version.
-     folder = where the files are ("" turns this off).   files = optional per-icon override: a file name, or a Google Drive link, e.g.  files: { instagram: "1AbC..." } */
+
   icons: { folder: "icons/", files: {} },
 
 
-  /* CATALOG PAGE: how many big landscape albums sit side by side on a computer (1, 2 or 3). Phones always show one.
-     1 = wide cinematic rows, 2 = the default, 3 = a denser grid. */
   catalog: { columns: 2 },
 
-  /* CAMERA SCREEN: the first section of the home page looks like a camera viewfinder.
-     On a computer, hover a setting (shutter, aperture, ISO, white balance, picture profile like S-Log3, focus, format) and scroll to change it.
-     On a phone it stays calm: one tap on the "Look" line at the bottom switches the whole look (Studio, Low light, S-Log3, Mono).
-     show  = true or false, turns the viewfinder overlay on or off.
-     focus = true or false, the autofocus effect: the focus box finds its point, the picture goes soft then snaps sharp.
-             (how soft, how fast, where the point sits and how sharp the picture ends are in EASY TWEAKS at the top: --cam-focus-*, --cam-sharpen)
-     peek  = true or false. true = on the first visit the options above and below each setting fade in once, softly, as a hint. false = no hint (the settings only show their options when hovered).
-     start = the settings it opens with, written as the text you see on screen, e.g.  start: { iso: "1600", pp: "S-Log3" }
-             names you can use: ss, f, iso, wb, pp, af, fmt.  Leave {} for the defaults. */
+ 
   camera: { show: true, focus: true, peek: false, start: {} },
 
-  /* THE ROLLING BAR under the menu.
-     Pick which albums roll there, in one of three ways (first one that applies wins):
-       1. ids: ["p1","p3"]       list the project ids you want, in the order you want
-       2. mark projects with  recent:true  in the PROJECTS list below
-       3. leave both empty and the 5 newest projects roll
-     badge = the small gold tag in front of each album (a project can override it with its own badge:"...")
-     label = the word pinned at the left of the bar,  speed = how fast it rolls (pixels per second, 30 slow, 80 fast) */
+
   ticker: { ids: [], label: "Latest", badge: "New album", speed: 50 },
 
-  /* HOW INQUIRIES ARE SENT
-       "gmail" = opens Gmail in the browser (new tab) with the message already written and addressed to the email above. The client presses Send.
-                 On phones it opens their email app instead. A Copy button is always shown too. This never opens Outlook on a PC.
-       "form"  = sends silently to your Google Form (set up below). If that fails, it falls back to the Gmail option. */
+
   delivery: "gmail",
 
-  /* Inquiry delivery (free, via a Google Form). Leave url empty to use the email-app fallback. */
+
   form: {
     url: "https://docs.google.com/forms/d/e/1FAIpQLSdvIOcLLj-LCnke2n57NIepGpGBvPooAsdN855S_ncWh2d9wA/formResponse",   // must end in /formResponse
     debug: false,   // set to true to open Google's reply in a new tab when you test, so you can read what Google says. Set back to false when done.
@@ -1460,8 +1394,7 @@ var CONFIG = {
   }
 };
 
-/* Projects: newest first. photos = Drive links (3 to 8 is plenty). url = link to that client's full gallery site.
-   recent:true puts it in the rolling bar and the home page. badge:"..." changes its tag in the bar. */
+
 var PROJECTS = [
   {id:"p1",title:"Edha Eloise's Baptism",cat:"Christening",date:"2026-09-27",tags:["Photo"],blurb:"",url:"https://sites.google.com/view/edhaeloise-baptism-excel/home",photos:["1BsWI5C9SPxQq0bEdzEQEgwLyln_FQEsQ", "1iNX946Wqevpn2LGNUBdeAhqi-uXk--UE", "1ftUTYi22uG3NYQhek0VRVPYWaneA3uBW", "1rnHX5S8Em7HEsGIRyJfjQhSJ08B7ESFw", "1Sub0hVfqELxPDwuDq28CN118NsiAxfOs", "1gqyGieiwl4yVrZd7dANk_Qkq_LX90NJU", "1TKSHOCVvg6CQpTsHqMj5HaOn7ZsZW_w9", "1Yrc9w_iAtmm_Ban-0xuBPLx_hGlc7HUi", "1Q1PcezGG_LFC8GqE2FpHS_hWywylZW1n", "1UbXobiAtGpu4DJOFTfL9Itr8pmwdimCr", "1mqjrja9tI_B2wgN06r0mn_FEzG0Fg0xM", "1wrGv-DbGR-OPJj7AgPWG72OjkZkQA6HL", "1XXRqff-ry7rEdz9eiy6x56UaHQGbHnfx"],recent:true,badge:"New album"},
   {id:"p2",title:"1st Kirsten Hyacint Birthday Coverage",cat:"Birthday",date:"2026-10-12",tags:["Photo","Video"],blurb:"",url:"https://sites.google.com/view/kirsten-first-birthday/kirsten-1st-birthday",photos:["1PEb7K6hCM_2eZ9VmUG31oqui5bZ3KOuN", "1S7rGmJ6cypJ3T9QjnsBZMfWgkWn8HS9r", "19-J_muZPLV8-ybvrFC66V4E7xvb0JSFn", "1lduhUrUPSbwtdnHeST-LaqLVKMVVKnsK", "1mxGkg4SHa7FvDOg7HKzPN1XCG63r9zu6"],recent:true,badge:"New album"},
@@ -1474,23 +1407,11 @@ var PROJECTS = [
   
 
 ];
-var GALLERY_URL = "";   // fallback link used when a project has no url of its own
+var GALLERY_URL = "";  
 
-/* Rental gear. One line per item.
-   photos  = pictures of the item (Drive links). The first one is the small picture on the list; the rest show when someone opens the item and flips through.
-             PNG with a transparent background looks best (the item then floats on the page). A normal JPG works too.
-             You can also use photo:"link" for just one picture.
-   desc    = the longer description shown when someone clicks the item.
-   includes= what comes in the box / with the rental.
-   specs   = small label/value details (sensor, mount, battery...).
-   addons  = ids of other items that go well with this one (they show as "Pairs well with").
-   cat     = any category name you like (new names become new buttons automatically).
-   booked  = true when the item is out or reserved. It stays visible but cannot be added to a rental list. Remove it (or write false) when it is free again.
-   until   = optional, used with booked:true, shown as "Back Oct 25". Example: booked:true, until:"Oct 25" */
+
 var GEAR = [
-  // =====================================================
-  // CAMERAS
-  // =====================================================
+ 
   {
     id: "g1", cat: "Cameras", name: "Sony A6700 Body",
     spec: "APS-C mirrorless camera, 4K video, 10-bit recording",
@@ -2151,21 +2072,11 @@ var GEAR = [
     addons: []
   }
 ];
-/* GEAR SETTINGS (optional)
-   Categories are made automatically from the  cat:"..."  of your items. Write any new name and it appears as a button on the Rental page
-   and on the Home page. No other change is needed.
-   GEAR_CAT_ORDER = the order of the buttons. Put names here in the order you want. Any category not listed goes after them, in the order it first appears.
-   GEAR_SHOW_STATUS = only show items whose status is in this list, e.g. ["owned"]. Leave [] to show everything (items with no status always show). */
+
 var GEAR_CAT_ORDER = [];
 var GEAR_SHOW_STATUS = [];
 
-/* THE TEAM. One block per person. Delete any line you do not need.
-   png = cut-out photo with transparent background.
-   size = how big the cut-out is, in percent (100 = normal, 80 = smaller, 120 = bigger).  x = move left (-) or right (+), y = move down (-) or up (+), both in percent (try 5 or -5).  back = optional backdrop photo behind them.  rot = tilt in degrees.
-   cam = the little camera tag on their photo.  nick = nickname (optional).  quote = one line that sounds like them.
-   facts = small label/value pairs.  skills = short tags.  software = optional list of programs this person uses, e.g. software:["Photoshop","Premiere Pro"] (icons come from the icons folder, like the home page strip).
-   links = your own portfolio, website and socials. Fill the url. Leave url "" and that icon is hidden. The icon is picked from the label (Instagram, Facebook, TikTok, YouTube, Behance, Portfolio, Website...).
-   email / phone = how to reach this person directly (phone also gives a Viber button). */
+
 var TEAM = [
   {cam:"Cam A",name:"JD",nick:"",role:"Director · Cinematography",rot:-5,size:65,x:0,y:0,png:"1NIA2ZkRc5Fzb_NnxBvHgmeCosgvJ_gE7",back:"1LCr0SyQXUNhlkAo9-5ecS4J2hypm0e0d",
    quote:"uhm.",
@@ -2194,12 +2105,7 @@ var TEAM = [
    links:[{label:"Portfolio",url:""},{label:"Website",url:""},{label:"Instagram",url:"https://www.instagram.com/jose.isonn/"},{label:"Behance",url:"https://www.behance.net/EyeZone"}],
    email:"110percentjose@gmail.com",phone:"0910-707-4980"}
 ];
-/* ===================== end of settings ===================== */
 
-/* #####################################################################################################
-   THE ENGINE.  Everything below draws the pages. You do not need to edit anything under this line.
-   (If you do want to look, each part starts with a title line like  ---- name ----  so you can jump around with Ctrl+F.)
-   ##################################################################################################### */
 
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
