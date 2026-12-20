@@ -1,0 +1,126 @@
+/* LUMO ADMIN: core helpers.
+   Safety rule for this whole folder: pages are built ONLY with h() (document.createElement + textContent).
+   Nothing is ever assembled as an HTML string, so text typed by a teammate (or a client name) can never run as code. */
+var S = { state: "boot", user: null, csrf: "", config: {}, settings: { recentDays: 60, recentMax: 6 }, publish: {}, missing: [], dirty: false };
+var root = document.getElementById("app");
+
+function add(el, k) {
+  if (k == null || k === false) return;
+  if (Array.isArray(k)) { k.forEach(function (x) { add(el, x); }); return; }
+  el.appendChild(k.nodeType ? k : document.createTextNode(String(k)));
+}
+function h(tag, attrs) {
+  var el = document.createElement(tag), late = null;
+  attrs = attrs || {};
+  Object.keys(attrs).forEach(function (k) {
+    var v = attrs[k];
+    if (v == null || v === false) return;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+    else if (k === "value") late = v;
+    else if (k === "checked" || k === "disabled" || k === "required" || k === "selected" || k === "autofocus") el[k] = !!v;
+    else el.setAttribute(k, v === true ? "" : String(v));
+  });
+  for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+  if (late !== null) el.value = late;
+  return el;
+}
+function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+function mount(node) { clear(root); root.className = ""; root.appendChild(node); }
+
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmtDate(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? (+m[3]) + " " + MONTHS[+m[2] - 1] + " " + m[1] : (iso || "");
+}
+function ago(iso) {
+  if (!iso) return "never";
+  var t = typeof iso === "number" ? iso : new Date(iso).getTime(), s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + " min ago";
+  if (s < 86400) return Math.floor(s / 3600) + " h ago";
+  if (s < 86400 * 30) return Math.floor(s / 86400) + " d ago";
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+function todayISO() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+/* ---- talking to the server */
+function api(op, body) {
+  var payload = {};
+  Object.keys(body || {}).forEach(function (k) { payload[k] = body[k]; });
+  payload.op = op;
+  return fetch("/api/admin", {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": S.csrf || "" },
+    body: JSON.stringify(payload),
+  }).then(function (r) {
+    return r.json().catch(function () { return { ok: false, error: "server", message: "The server sent an unexpected answer." }; })
+      .then(function (j) { j.status = r.status; return j; });
+  }).catch(function () { return { ok: false, error: "network", message: "No connection. Check your internet and try again.", status: 0 }; })
+    .then(function (j) {
+      if (!j.ok && (j.error === "auth" || j.error === "csrf")) {
+        S.dirty = false; S.state = "anon"; S.user = null; S.csrf = ""; render();
+        toast("Your session ended. Please sign in again.", "warn");
+      }
+      return j;
+    });
+}
+
+/* ---- small UI parts */
+var toastBox = h("div", { class: "toasts", role: "status", "aria-live": "polite" });
+document.body.appendChild(toastBox);
+function toast(msg, kind) {
+  var t = h("div", { class: "toast " + (kind || "") , text: msg });
+  toastBox.appendChild(t);
+  setTimeout(function () { t.classList.add("out"); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 300); }, kind === "bad" ? 7000 : 4200);
+}
+
+function busy(btn, on, label) {
+  if (on) { btn.dataset.label = btn.textContent; btn.disabled = true; btn.textContent = label || "Please wait…"; }
+  else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; }
+}
+
+function field(label, input, hint, name) {
+  return h("div", { class: "field", "data-field": name || "" },
+    h("label", {}, h("span", { class: "lbl", text: label }), input),
+    hint ? h("small", { class: "hint", text: hint }) : null,
+    h("small", { class: "ferr", role: "alert" }));
+}
+function showFieldErrors(form, fields) {
+  [].forEach.call(form.querySelectorAll(".field"), function (f) { f.classList.remove("bad"); var e = f.querySelector(".ferr"); if (e) e.textContent = ""; });
+  var first = null;
+  Object.keys(fields || {}).forEach(function (k) {
+    var f = form.querySelector('.field[data-field="' + k + '"]');
+    var fe = f && f.querySelector(".ferr");
+    if (f && fe) { f.classList.add("bad"); fe.textContent = fields[k]; if (!first) first = f; }
+  });
+  if (first) { first.scrollIntoView({ block: "center", behavior: "smooth" }); var i = first.querySelector("input,textarea,select"); if (i) i.focus({ preventScroll: true }); }
+  return !!first;
+}
+
+function dialog(build) {
+  var dlg = h("dialog", { class: "dlg" });
+  var close = function (v) { dlg.close(); if (dlg.parentNode) dlg.parentNode.removeChild(dlg); dlg._done && dlg._done(v); };
+  dlg.appendChild(build(close));
+  dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(false); });
+  document.body.appendChild(dlg);
+  dlg.showModal();
+  return new Promise(function (res) { dlg._done = res; });
+}
+function confirmBox(o) {
+  return dialog(function (close) {
+    return h("div", { class: "dbody" },
+      h("h2", { text: o.title }), h("p", { text: o.body }),
+      h("div", { class: "dbtns" },
+        h("button", { class: "btn", type: "button", text: o.cancel || "Cancel", onclick: function () { close(false); } }),
+        h("button", { class: "btn " + (o.danger ? "danger" : "primary"), type: "button", text: o.ok || "OK", onclick: function () { close(true); }, autofocus: true })));
+  });
+}
+function copyText(text, okMsg) {
+  var done = function () { toast(okMsg || "Copied", "ok"); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { toast("Could not copy. Select the text and copy it by hand.", "warn"); });
+  else toast("Select the text and copy it by hand.", "warn");
+}
+function chip(text, kind) { return h("span", { class: "chip " + (kind || ""), text: text }); }
+function previewSrc(tok, w) { return tok ? "/m/" + encodeURIComponent(tok) + "?w=" + (w || 320) : ""; }

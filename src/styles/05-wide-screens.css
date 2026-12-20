@@ -1,0 +1,20 @@
+/* ---------- bigger screens: type, spacing and layout grow with the window ---------- */
+html{font-size:var(--ui-size)}
+@media (min-width:901px){
+  .hero{display:flex;align-items:center;min-height:max(41.25rem,min(calc(100vh - 6.5rem),62rem))}
+  .hero .wrap{width:100%}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}
+  #recent{grid-template-columns:repeat(var(--rc,3),minmax(0,1fr))}
+}
+@media (min-width:1800px){.gear{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* rental: the whole card is the button */
+.item{cursor:pointer}
+.item:hover{border-color:var(--edge)}
+.item:hover h3{color:var(--acc)}
+.item .foot{justify-content:flex-end}
+html.lite .hv .hv-gr{animation:none}
+html.lite .hist,html.lite .meter{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(14,12,8,.5)}
+html.lite .ticker,html.lite .ahint,html.lite .drawer .scrim{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.lite .ahint{background:rgba(14,12,8,.78)}
+html.lite .cam{text-shadow:none}
+.hero.away .hv-gr,.hero.away .recd i,.hero.away .mw::after,.hero.away .af,.ticker.away .tick,.ticker.away .lock{animation-play-state:paused}

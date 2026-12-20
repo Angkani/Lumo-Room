@@ -1,0 +1,345 @@
+# HOW THE LUMO WEBSITE WORKS (for the whole team)
+
+This guide is for **everyone**: editors who add projects, owners who manage the team, and anyone curious how the
+site is put together. You do not need to know how to code.
+
+> First-time technical setup (Vercel, MongoDB Atlas, passwords for the server) is in **README-SETUP.md**.
+
+---
+
+## 1. The 60-second version
+
+* The public website (Home, Rental, Catalog, Behind the Lens) is a set of **fast, finished pages**.
+* The **Catalog** and the **Recently delivered bar** come from the **admin page** at **`yoursite.com/admin`**.
+* In the admin you **add a project** (title, category, date, client, photos from Google Drive, ...), then press **Publish**.
+* About **one minute** after Publish, the public site shows it.
+* Photos always stay in **Google Drive**. The admin only remembers *which* photos, not the files.
+
+```
+ You (admin)  ──save──►  Database (Atlas)  ──Publish──►  Website rebuilds  ──►  Visitors see it
+   draft stays private                       (~1 minute)
+```
+
+**Save** = stored for the team. **Publish** = goes live. Saving never changes the live website by itself.
+
+---
+
+## 2. Who can do what
+
+| | Editor | Owner |
+|---|:---:|:---:|
+| Sign in, see all projects | ✅ | ✅ |
+| Add and edit projects, choose photos | ✅ | ✅ |
+| Publish, unpublish, archive, restore | ✅ | ✅ |
+| Read the Activity log | ✅ | ✅ |
+| **Delete** a project forever | ❌ | ✅ |
+| Add / remove people, reset passwords and 2-step | ❌ | ✅ |
+| Change the "Recent" rules (Settings) | ❌ | ✅ |
+
+Give most teammates **Editor**. Keep **Owner** for two trusted people (so there is always a backup).
+The system never lets the last owner be removed.
+
+---
+
+## 3. Signing in
+
+1. Open `yoursite.com/admin`.
+2. Type your **email** and **password**.
+3. Type the **6-digit code** from your authenticator app (it changes every 30 seconds).
+
+**First time?** An owner gives you a **temporary password**. Sign in with it, choose your **own** password,
+then set up the authenticator app (scan the QR code) and **save your 8 recovery codes**.
+
+* **Lost your phone?** Choose "Use a recovery code instead" and type one. Each code works only once.
+  No codes? Ask an owner to press **Reset 2-step** for you.
+* **Forgot your password?** Ask an owner to press **Reset password**. You get a new temporary one.
+* You are signed out automatically after **2 hours** of no activity and **12 hours** at most.
+* After 5 wrong passwords for the same email, sign-in is paused for 15 minutes. This protects you from guessers.
+* **Never share your login**, even with a teammate. Ask an owner to add them. Everything you do is recorded under your name.
+
+---
+
+## 4. Adding a project (step by step)
+
+**Projects > + New project.** Fill the form top to bottom.
+
+### 4.1 Basics
+
+| Field | What to type | Example | Shown on the site? |
+|---|---|---|---|
+| **Title** | The album name | `Maria & Jose's Wedding` | Yes |
+| **Category** | Pick an existing one, or type a new one | `Wedding` | Yes (becomes a filter button on the Catalog) |
+| **Date delivered** | The day you delivered it | `10 Dec 2026` | Yes |
+| **Client** | Who it was for | `Maria Santos` | **No. Team only.** |
+
+Tip: type categories the same way every time. `wedding` and `Wedding` are treated as the same, and the first spelling used is kept.
+
+### 4.2 Details
+
+| Field | What to type | Shown on the site? |
+|---|---|---|
+| **What was included** | Up to 8 words separated by commas: `Photo, Film` | Yes |
+| **Short story** | Optional. One paragraph (up to 600 characters) | Yes, only if you fill it |
+| **Link to the full gallery** | The client's Google Sites gallery link. Leave empty to show "coming soon" | Yes (button) |
+
+Links must be `https://`. Things like `javascript:` are refused for safety.
+
+### 4.3 Photos (from Google Drive)
+
+**Step 1. Make the photos shareable.** In Google Drive select the photos (or their folder), **Share > General access >
+Anyone with the link > Viewer.** (If you skip this, the website cannot show them. The form will tell you with a
+"Will not load" message on the picture.)
+
+**Step 2. Copy the links.** In Drive, right-click a photo > **Share > Copy link**, then paste it into the box in the
+next step. Repeat for each photo (or use folder import if your owner turned it on). Any of these work:
+
+* the normal share link `https://drive.google.com/file/d/XXXX/view?usp=sharing`
+* an "open" link `https://drive.google.com/open?id=XXXX`
+* or just the ID `XXXX`
+
+**Step 3. Paste them into "Add from Google Drive" and press Add photos.**
+You can paste **many at once**: one per line, or separated by commas or spaces. The form picks the ID out of each
+link for you and ignores doubles. Anything it cannot read is listed so you can fix it.
+
+**Folder link?** If your owner switched on *folder import* (README-SETUP section 9), paste the **folder** link and every
+picture inside is added. If it is not switched on, the form tells you.
+
+**Step 4. Arrange them.**
+* The **first photo is the thumbnail** (the album cover on the Catalog and the Home page).
+* **★** makes a photo the thumbnail. **← →** move it. **✕** removes it. You can also **drag and drop**.
+* The small **Preview** card on the right shows roughly how the album will look.
+
+> *"Why can't I just pick photos from inside Google Drive?"* Google's picker needs every teammate to sign in with Google
+> and needs a separate Google "app approval". That adds a second login and extra code from Google into the admin.
+> Pasting links is just as fast, works for everyone, and keeps the admin simple and safe.
+
+### 4.4 Films (optional)
+
+A project can carry **up to 2 films**. If it has none, the project page looks exactly as it did before: no empty space.
+
+* The film shows **first on the project page, right under the title**, almost full width. Click it and a full-screen player opens.
+* With **two** films, a small pill-and-dot switcher appears **inside the picture** (no extra buttons outside it).
+  The player's "Now playing" list on the right then shows the other film. With only one film it shows the project's photos instead.
+* **Where the film lives:** Google Drive, like the photos. Export it as **MP4 (H.264)**, upload it, share it as
+  **"Anyone with the link: Viewer"**, then paste the link into the **Films** card. A preview picture appears so you know it is the right file.
+  1080p and under about 150 MB plays smoothest. **YouTube and Vimeo links are not accepted** (this keeps the site private and fast).
+* **Name (optional):** shown on the player. Empty = the project's name.
+* **Thumbnail:** three choices. **Video frame** (the default: the picture Google Drive makes from the film), **Project photo**
+  (click one of this project's photos), or **Other photo** (paste a Drive link of any picture). A small preview shows the result.
+* **Show on Featured films:** on by default. Untick it to keep that film only on its project page.
+* **Make this the first film** swaps the two. **Remove film** takes it off the project (the file stays in Drive).
+
+### 4.5 Where it shows
+
+* **Status**
+  * **Draft** = only the team sees it. Use while you are still adding photos.
+  * **Published** = shows on the website after the next **Publish**.
+  * **Archived** = hidden but kept. Bring it back anytime.
+* **Recently delivered bar**: see section 5.
+* **Highlight**: pins the project to the **top of the Catalog page** and gives it a "Highlights" tag on the bar.
+  *(A separate "Highlights" section on the Home page is a design change we can add later. Right now Highlight = pinned first.)*
+* **Tag text (optional)**: the small label on the Recent bar. Empty means "New album" (or "Highlights" for highlighted ones).
+
+### 4.6 Save
+
+* **Save** keeps your work. The project stays however you set its status.
+* **Save & publish to site** sets it to Published, saves, and starts a website rebuild in one click.
+* If you leave the page with unsaved changes, the admin asks first.
+* If someone else edited the same project while you had it open, the save is refused with their name, so
+  nobody silently erases anybody's work. Reload the project and redo your change.
+
+---
+
+## 5. "Recently delivered": automatic, but you stay in control
+
+The bar and the Home page's "Recently delivered" cards show **recent projects**. The rule:
+
+1. Projects set to **Always** show first.
+2. Then **Automatic** projects fill the remaining spots, **newest first**, but only if they were delivered within
+   the last **60 days**.
+3. Never more than **6** items.
+4. **Never** = never on the bar. **Drafts and Archived** are never on the bar.
+
+(60 days and 6 items are the defaults. An **owner** can change them in **Settings**.)
+
+| You want | Set "Recently delivered bar" to |
+|---|---|
+| New projects to appear and fade out by themselves | **Automatic** (default for every new project) |
+| A great older project to stay up | **Always show on Recent** |
+| A project in the Catalog but not on the bar | **Never show on Recent** |
+
+In the project list, a blue **On Recent bar** tag tells you which projects will be on the bar after the next Publish.
+
+**Fading out by itself:** because the website is rebuilt only on Publish, a project older than the window would stay
+on the bar until the next rebuild. The optional **daily check** (README-SETUP section 8) rebuilds the site by itself
+when the list changes. Without it, the bar simply updates the next time someone presses Publish.
+
+If no project qualifies at all, the site shows the 5 newest projects instead of an empty bar.
+
+---
+
+## 6. Publishing
+
+* The top right shows **Unpublished changes** (gold dot) when saved work is not live yet.
+* Press **Publish changes**, confirm, and the website rebuilds. It is live in **about a minute**.
+  You can keep working while it builds.
+* Any teammate can publish. Everything published at that moment goes live, including other people's finished work,
+  so tell the team before you press it if somebody is mid-edit (keep their project on **Draft** until it is ready).
+* "Published 2 h ago by Vann" tells you who published last.
+* If Publish shows an error, tell an owner. Common causes are in README-SETUP section 11.
+
+---
+
+## 7. Archive vs Delete
+
+* **Archive**: hides it from the website, keeps everything, one click to **Restore as draft**. Use this by default.
+* **Delete forever** (owners only): removes the record. The photos in Google Drive are **not** touched.
+
+---
+
+## 8. Team page (owners)
+
+**Team** lists everyone with: role, "2-step on", and last sign-in.
+
+* **Add a teammate**: name, email, role. A temporary password is shown **once**: copy it and send it privately.
+* **Role**: change Editor/Owner (the person is signed out so the new permission applies cleanly).
+* **Reset password**: signs them out everywhere and creates a new temporary password. (They sign in with it, enter their 2-step code, then choose a new password.)
+* **Reset 2-step**: for a lost phone with no recovery codes. They set it up again next time they sign in.
+* **Switch off**: they cannot sign in, but their history stays. Use this when someone leaves the team.
+* **Remove**: deletes the account. Projects they added stay.
+* You cannot remove, switch off or demote **yourself**, and the **last owner** can never be removed.
+
+## 9. Activity
+
+**Activity** shows who did what and when: sign-ins, wrong passwords, projects added/edited/published, team changes.
+Red lines are things that look suspicious (wrong codes, blocked attempts, someone trying something their role does not
+allow). **Check it now and then.** If you see sign-ins you do not recognize, tell an owner: they reset your password and
+2-step, and you can press **My account > Sign out on all devices**. Entries are kept for about 13 months.
+
+---
+
+## 9b. Films and Brands (the two extra pages in the menu)
+
+**Featured films** on the website (the Home strip after "Recently delivered", and the Films page) are filled **automatically**:
+every film inside a project is on it, newest first, with the project's name under it. Nothing to do. To keep a project film
+off it, untick *Show on Featured films* in that project.
+
+**Films (menu)** is for films that belong to **no project**: a showreel, a brand video, behind the scenes.
+* **Name**, **Small line** (shown instead of a project name, e.g. "Brand film · 2026"), **Film** link, **Thumbnail**
+  (video frame or a Drive photo), **Date** (they are sorted newest first; empty = oldest), an optional **Link** (a "Visit" button
+  on the player, https only) and **Status**: *Shown* or *Hidden* (draft).
+* Editors can add, edit and hide films. Only **owners** can delete one.
+
+**Brands (menu)** is the rolling logo strip above the footer. Add a brand with a **logo** (transparent PNG, wide and simple,
+about 600 px across, from Google Drive), a **name** (used as text when there is no logo) and an optional **link**.
+The website shows every logo in one soft colour so they sit together. If a logo is dark and disappears on the dark theme,
+open *A different logo for dark mode* and add a light version. Use the **← →** arrows to set the order. The whole list is
+saved at once; with no brands the strip stays hidden. Up to 40.
+
+All of this follows the same rule as projects: **Save**, then **Publish**.
+
+---
+
+## 10. What is NOT in the admin yet
+
+* **Rental items** (adding/removing gear): still edited in `src/content/gear.js` for now. This is the next thing to build.
+* **Team page ("Behind the Lens"), site text, colours, sizes**: still in `src/content/team.js`, `site.js` and
+  `src/styles/01-tweaks.css` (see section 12).
+
+---
+
+## 11. How the site is protected (plain language)
+
+**Can someone just "inspect" the page and get into the admin?** No. Looking at the page only shows the empty screens
+(the sign-in form and the admin's buttons). All **data** and all **actions** live on the server and answer **only** to a
+signed-in person who passed the 2-step check. Pressing F12 shows no passwords, no database address, no keys.
+
+Layers, from the outside in:
+
+| Layer | What it stops |
+|---|---|
+| **Password (12+ chars, no easy ones) + 2-step code** | Someone who guesses or steals a password still cannot get in |
+| **Stored safely**: passwords are scrambled with scrypt + a server-only secret; 2-step secrets are encrypted | A leaked database is not enough to sign in |
+| **Lock after 5 wrong tries**, 5 wrong codes end the attempt, codes can't be reused | Guessing programs |
+| **Same message for unknown email / wrong password**, same timing | Finding out who has an account |
+| **Session cookie the page's code cannot read** (HttpOnly), only sent from our own site (SameSite=Strict), tied to your browser | Stealing a login through the page, or from another website |
+| **Secret request token (CSRF) + same-site check + JSON only** | Another website tricking your browser into clicking things as you |
+| **Strict page policy (CSP)**: only our own script, no inline script, nothing from other sites; cannot be put in a frame | Injected or pasted scripts, clickjacking |
+| **Pages are built with plain text only**: whatever you type, even `<script>`, is shown as text, never run | Someone typing code into a project title |
+| **Every value is checked on the server** (right type, length, link must be https, Drive IDs cleaned); database queries only get checked plain values | Database injection |
+| **Roles checked on the server**, last owner protected | A hand-made request pretending to be an owner |
+| **Auto sign-out** (2 h idle, 12 h max), one-time recovery codes | Forgotten open laptops, lost phones |
+| **Activity log of everything** | Knowing what happened |
+| **Publishing only calls Vercel's address**, rebuild only reads published projects | Tricking the server into calling somewhere else |
+| **Build stops** if the database cannot be read | An outage or error never wipes the live site |
+
+**What you must do:** use a password manager, never reuse the password, keep the phone with the authenticator safe,
+keep the recovery codes somewhere safe, never share logins, switch off people who leave, and keep the GitHub repo **private**.
+
+**Honest limits:** no site is "unhackable". These measures protect against the realistic attacks (guessing, stolen
+passwords, leaked database, injected code, other websites, curious visitors). Anyone who gets **your Vercel, GitHub or
+Atlas account** can do more than the admin can, so those accounts need strong passwords and 2-step too.
+Photos that are shared as "Anyone with the link" can be opened by anyone who has the link, by design. The `/admin` address
+is public (the sign-in page has to be), it is just useless without credentials.
+
+---
+
+## 12. Changing things that are not in the admin
+
+Open the file, edit, commit, push. Vercel rebuilds by itself.
+
+* **Names, socials, email, phone, hero photo, fonts, camera feel:** `src/content/site.js`
+* **Rental items:** `src/content/gear.js`
+* **Behind the Lens (team page):** `src/content/team.js`
+* **Sizes, weights, colours, roundness, brightness:** `src/styles/01-tweaks.css`. Every line says what it does.
+* **The little mark before "Latest" / "Cam A":** `marker` in `site.js` (`"none"` default, or `"line"`, `"plus"`, `"slash"`, `"bracket"`).
+* **Hero slideshow photos:** `slideshowPhotos` in `site.js`.
+* **Featured films strip and Brands strip, look and speed:** `films` and `brands` in `site.js` (roll speed, how many films on Home, mono or full-colour logos, which pages show the logo strip).
+  The films and brands themselves live in the admin. The lists in `projects.js` (`FILMS`) and `site.js` (`brands.items`) are only the
+  fallback for a site **without** a database; once the database is on, the admin's lists win and those two are ignored.
+* **Projects:** do **not** edit `src/content/projects.js` once the database is on. It is only used as the starting import
+  and as a fallback when no database is connected. Use the admin.
+
+For Drive IDs in those files the same rule applies as before: the build scrambles them, visitors only see `/m/m~...` codes.
+
+---
+
+## 13. What the public site hides, and what it honestly does not
+
+**Hidden:** your Google Form link and question IDs; Drive file IDs of **pictures** (scrambled into `/m/m~...` codes only the
+server can open; film IDs are scrambled too, see the note below); readable source code (one minified file, no source maps); the database, the admin secrets, the client names.
+
+**Check it yourself (2 minutes):** open the live site, press **F12**, then **Ctrl+Shift+F**, search `mongodb`, `entry.`,
+`docs.google.com/forms`, and a Drive ID. **No results.** In **Network > Img**, every picture is `/m/m~...`.
+
+**Not hidden (cannot be, for any website):** code the browser runs can be read by a determined expert (that is why
+there are no keys in it); **films**: the Drive file ID is not in the page, but the browser has to receive it at the moment someone presses play, so a determined person can find it (that is why films must be "Anyone with the link"; nothing private belongs there); public contact details and **client gallery links** are public on
+purpose; anyone can save a picture they can see.
+
+---
+
+## 14. Quick fixes
+
+| Problem | Try this |
+|---|---|
+| "Will not load" on a photo in the form | In Drive set sharing to **Anyone with the link: Viewer**. |
+| I saved but the site did not change | You have not pressed **Publish** (or it is still building, give it a minute and refresh). |
+| It is Published but not on the Recent bar | It is older than the window, or set to **Never**, or the bar is full of newer/Always ones. Set it to **Always**. |
+| "Someone changed this project while you were editing" | Reload the project and redo your change. |
+| "Session ended, please sign in again" | You were idle for 2 hours, or your password was changed. Sign in again. |
+| "Too many attempts" | Wait 15 minutes. |
+| Pictures do not show on the public site | Same Drive sharing rule. Also check `MEDIA_SECRET` exists in Vercel. |
+
+---
+
+## 15. Words you will see
+
+* **Vercel**: hosts the website and the small server functions.
+* **MongoDB Atlas**: the online database that stores the projects, accounts and activity log.
+* **Environment variable**: a private setting stored in Vercel, not in the code.
+* **Build / rebuild**: Vercel making the finished website from the code + the projects in the database.
+* **Deploy Hook**: a private address that tells Vercel "rebuild now". The Publish button uses it.
+* **2-step check (2FA / TOTP)**: the 6-digit code from your authenticator app.
+* **Recovery code**: a one-time code for when your phone is gone.
+* **Session**: your signed-in period.
+* **CSRF / CSP / XSS**: names for attacks the admin defends against (see section 11).

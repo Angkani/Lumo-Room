@@ -1,0 +1,22 @@
+{
+  "name": "lumo-site",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lumo Room website: static site built from src/, with two small server handlers in api/.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node dev-server.mjs"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "html-minifier-terser": "^7.2.0"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.1",
+    "qrcode": "^1.5.4"
+  }
+}

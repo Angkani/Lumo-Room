@@ -1,0 +1,17 @@
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .lock,.rec::before{animation:none}
+  *{transition:none!important}
+  .hero h1.pull{animation:none}
+  .aw>span{animation:none;transform:none}
+  .dv{opacity:1;transform:none;transition:none}
+  .ahero img,.cp img{transition:none;filter:none}
+  .adev i::after{animation:none}
+  .al .go,.nt,.nc{transition:none}
+  .cs.peek .cl2,.hv-gr,.thirds>i,.thirds b,.af,.af.ping::after,.hero[data-af="AF-C"] .af,.cs.peek .pv,.cs.peek .nx,.mw::after{animation:none!important}
+  [data-view].enter{animation:none}
+  .tick{animation:none}
+  .tickview{overflow-x:auto}
+  .rv{opacity:1;filter:none;transform:none}
+  .modal,.modal>*,.lb,.dock,.toast,.swap,.btn.pop,.drawer .scrim,.drawer .dpanel,#fShoot,#fRental{animation:none!important}
+}
