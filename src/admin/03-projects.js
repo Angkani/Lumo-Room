@@ -1,13 +1,237 @@
 /* LUMO ADMIN: project list and project form. */
-var PL = { items: [], recentNow: [], cats: [], tags: [], q: "", status: "all", loaded: false };
+var PL = { items: [], recentNow: [], cats: [], tags: [], q: "", status: "all", loaded: false, sel: "", tab: "site", dev: "desktop", full: {} };
 
 var STATUS_TXT = { draft: "Draft", published: "Published", archived: "Archived" };
 var RECENT_TXT = { auto: "Auto", always: "Always", never: "Never" };
 
+/* the small status chips shown in the list and at the top of the preview */
+function flagChips(p) {
+  var live = PL.recentNow.indexOf(p.slug) >= 0;
+  return [
+    chip(STATUS_TXT[p.status] || p.status, p.status),
+    live ? chip("On Recent bar", "live") : null,
+    p.recent !== "auto" ? chip("Recent: " + RECENT_TXT[p.recent], "soft") : null,
+    p.highlight ? chip("Highlight", "gold") : null,
+    p.videoCount ? chip(p.videoCount + (p.videoCount === 1 ? " film" : " films"), "film") : null,
+  ];
+}
+function openNewTab(url) { window.open(url, "_blank", "noopener,noreferrer"); }
+
+/* ---- the ⋯ menu beside each project: one menu element, moved to whichever button opened it */
+var MENU = { el: null, btn: null, off: null };
+function closeMenu(refocus) {
+  if (!MENU.el) return;
+  var btn = MENU.btn;
+  if (MENU.off) MENU.off();
+  if (MENU.el.parentNode) MENU.el.parentNode.removeChild(MENU.el);
+  if (btn) btn.setAttribute("aria-expanded", "false");
+  MENU.el = MENU.btn = MENU.off = null;
+  if (refocus && btn && btn.isConnected) btn.focus();
+}
+function openMenu(btn, items) {
+  if (MENU.btn === btn) { closeMenu(true); return; }
+  closeMenu(false);
+  var el = h("div", { class: "pmenu", role: "menu", "aria-label": "Project options" });
+  items.forEach(function (it) {
+    if (it === "-") { el.appendChild(h("div", { class: "msep", role: "separator" })); return; }
+    el.appendChild(h("button", { class: "mi" + (it.danger ? " danger" : ""), type: "button", role: "menuitem", text: it.label, onclick: function () { closeMenu(false); it.run(); } }));
+  });
+  document.body.appendChild(el);
+  btn.setAttribute("aria-expanded", "true");
+  var r = btn.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight;
+  var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w));
+  var top = r.bottom + 4; if (top + ht > window.innerHeight - 8) top = Math.max(8, r.top - ht - 4);
+  el.style.left = left + "px"; el.style.top = top + "px";
+  var btns = [].slice.call(el.querySelectorAll(".mi"));
+  var onDown = function (e) { if (!el.contains(e.target) && !btn.contains(e.target)) closeMenu(false); };
+  var onKey = function (e) {
+    var i = btns.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); btns[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); btns[btns.length - 1].focus(); }
+    else if (e.key === "Tab") closeMenu(false);
+  };
+  var onAway = function () { closeMenu(false); };
+  document.addEventListener("mousedown", onDown, true);
+  document.addEventListener("keydown", onKey, true);
+  window.addEventListener("scroll", onAway, true);
+  window.addEventListener("resize", onAway);
+  MENU.el = el; MENU.btn = btn;
+  MENU.off = function () { document.removeEventListener("mousedown", onDown, true); document.removeEventListener("keydown", onKey, true); window.removeEventListener("scroll", onAway, true); window.removeEventListener("resize", onAway); };
+  if (btns[0]) btns[0].focus();
+}
+
+/* ---- the preview panel on the right of the Projects page */
+function projectPreview(onEdit) {
+  var el = h("aside", { class: "pprev", "aria-label": "Project preview" });
+  var seq = 0, cur = null, frameBox = null;
+  function emptyState(text, sub) {
+    clear(el); el.classList.add("idle");
+    el.appendChild(h("div", { class: "pvidle" }, h("div", { class: "pvico", "aria-hidden": "true" }, h("i"), h("i"), h("i")), h("b", { text: text }), h("p", { class: "hint", text: sub || "" })));
+  }
+  function head(p) {
+    return h("div", { class: "pvhead" },
+      h("div", { class: "pvt" }, h("h2", { text: p.title }), h("small", { text: [p.category, fmtDate(p.date), p.client ? "Client: " + p.client : ""].filter(Boolean).join("  ·  ") }), h("div", { class: "pflags" }, flagChips(p))),
+      h("div", { class: "pvbtns" },
+        h("a", { class: "btn primary", href: "#/projects/" + p.id, text: "Edit project" }),
+        p.galleryUrl ? h("button", { class: "btn", type: "button", text: "Open gallery ↗", onclick: function () { openNewTab(p.galleryUrl); } }) : null));
+  }
+  function galleryPane(p) {
+    if (!p.galleryUrl) {
+      return h("div", { class: "pvnone" }, h("b", { text: "No gallery link yet" }),
+        h("p", { class: "hint", text: "Paste the client's “Link to the full gallery” in the project and the real gallery website shows here." }),
+        h("a", { class: "btn", href: "#/projects/" + p.id, text: "Add the link" }));
+    }
+    var stage = h("div", { class: "pvstage" });
+    var frame = h("div", { class: "pvframe" }); frameBox = frame;
+    var width = function () { frame.style.width = PL.dev === "phone" ? "390px" : (PL.dev === "tablet" ? "768px" : "100%"); };
+    function load() {
+      clear(frame);
+      frame.appendChild(h("iframe", { src: "/pv#" + encodeURIComponent(p.galleryUrl), title: "Preview of " + p.title, referrerpolicy: "no-referrer" }));
+    }
+    var seg = h("div", { class: "seg", role: "group", "aria-label": "Preview width" });
+    [["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]].forEach(function (d) {
+      var b = h("button", { class: "sg" + (PL.dev === d[0] ? " on" : ""), type: "button", "aria-pressed": PL.dev === d[0] ? "true" : "false", text: d[1], onclick: function () {
+        PL.dev = d[0]; [].forEach.call(seg.children, function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); }); width();
+      } });
+      seg.appendChild(b);
+    });
+    width(); load();
+    stage.appendChild(frame);
+    return h("div", { class: "pvgal" },
+      h("div", { class: "pvbar" }, seg, h("button", { class: "btn ghost", type: "button", text: "Reload", onclick: load }), h("span", { class: "grow" }), h("small", { class: "pvurl", text: p.galleryUrl.replace(/^https:\/\//, "") })),
+      stage,
+      h("small", { class: "hint", text: "This is the real gallery website. If it stays blank or says “refused to connect”, that site does not allow being shown inside another page. Use Open gallery instead." }));
+  }
+  function detailsPane(p, token) {
+    var box = h("div", { class: "pvdet" }, h("p", { class: "sub", text: "Loading…" }));
+    var done = function (f) {
+      if (token !== seq) return;
+      clear(box);
+      var photos = f.photos || [];
+      var cropOf = {}; (f.crops || []).forEach(function (c) { cropOf[c.id] = c; });
+      box.appendChild(h("div", { class: "pvcover" }, photos[0] && photos[0].tok ? coverImg(photos[0].tok, 900, cropOf[photos[0].id], "", function (e) { e.target.classList.add("bad"); }) : h("span", { class: "noimg", text: "No photos yet" })));
+      box.appendChild(h("dl", { class: "pvmeta" },
+        h("dt", { text: "Photos" }), h("dd", { text: String(photos.length) }),
+        h("dt", { text: "Films" }), h("dd", { text: String((f.videos || []).length) }),
+        h("dt", { text: "Included" }), h("dd", { text: (f.tags || []).join(", ") || "Not set" }),
+        h("dt", { text: "Last change" }), h("dd", { text: (f.updatedBy ? f.updatedBy + ", " : "") + ago(f.updatedAt) }),
+        h("dt", { text: "Address" }), h("dd", { class: "mono", text: "/catalog/" + f.slug })));
+      if (f.blurb) box.appendChild(h("p", { class: "pvblurb", text: f.blurb }));
+      if (photos.length > 1) {
+        var strip = h("div", { class: "pvstrip" });
+        photos.slice(0, 24).forEach(function (x, i) { strip.appendChild(h("span", { class: "pvph" }, x.tok ? coverImg(x.tok, cropOf[x.id] ? 400 : 200, cropOf[x.id], "Photo " + (i + 1), function (e) { e.target.classList.add("bad"); }) : null)); });
+        box.appendChild(h("h3", { text: "Photos" })); box.appendChild(strip);
+        if (photos.length > 24) box.appendChild(h("small", { class: "hint", text: "+ " + (photos.length - 24) + " more in the editor." }));
+      }
+      if ((f.videos || []).length) {
+        box.appendChild(h("h3", { text: "Films" }));
+        f.videos.forEach(function (v, i) {
+          box.appendChild(h("div", { class: "pvfilm" },
+            h("span", { class: "fmini" }, h("img", { src: previewSrc(v.thumbTok || v.tok, 200), alt: "", loading: "lazy", onerror: function (e) { e.target.classList.add("bad"); } })),
+            h("span", { class: "pmain" }, h("b", { text: v.title || (p.title + " film " + (i + 1)) }), h("small", { text: v.feature === false ? "Not on Featured films" : "On Featured films" }))));
+        });
+      }
+    };
+    if (PL.full[p.id]) done(PL.full[p.id]);
+    else api("projects.get", { id: p.id }).then(function (j) {
+      if (token !== seq) return;
+      if (!j.ok) { clear(box); box.appendChild(h("p", { class: "err", text: j.message || "Could not load this project." })); return; }
+      PL.full[p.id] = j.project; done(j.project);
+    });
+    return box;
+  }
+  function show(p) {
+    cur = p; var token = ++seq;
+    clear(el); el.classList.remove("idle"); frameBox = null;
+    var body = h("div", { class: "pvbody" });
+    var tabs = h("div", { class: "seg pvtabs", role: "tablist" });
+    function paintTab() {
+      [].forEach.call(tabs.children, function (b) { var on = b.getAttribute("data-t") === PL.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+      clear(body); frameBox = null;
+      body.appendChild(PL.tab === "details" ? detailsPane(p, token) : galleryPane(p));
+    }
+    [["site", "Gallery site"], ["details", "Details"]].forEach(function (t) {
+      tabs.appendChild(h("button", { class: "sg", type: "button", role: "tab", "data-t": t[0], text: t[1], onclick: function () { PL.tab = t[0]; paintTab(); } }));
+    });
+    el.appendChild(head(p)); el.appendChild(tabs); el.appendChild(body);
+    paintTab();
+  }
+  // refresh just the top part (after a status or highlight change) without reloading the frame
+  function refresh(p) {
+    if (!cur || cur.id !== p.id) return;
+    var old = el.querySelector(".pvhead");
+    if (old) { cur = p; el.replaceChild(head(p), old); }
+  }
+  function none(text, sub) { cur = null; seq++; frameBox = null; emptyState(text, sub); }
+  none("Select a project to preview it", "Click a project in the list. Its real gallery website shows here. Nothing opens until you press Edit project.");
+  return { el: el, show: show, refresh: refresh, none: none, current: function () { return cur; } };
+}
+
 function viewProjectList(host) {
   var search = h("input", { type: "search", placeholder: "Search title, client or category", "aria-label": "Search projects", value: PL.q });
   var tabs = h("div", { class: "tabs", role: "tablist" });
-  var list = h("div", { class: "plist" });
+  var list = h("div", { class: "plist", role: "list" });
+  var wide = function () { return window.matchMedia("(min-width: 1100px)").matches; };
+  var pv = projectPreview();
+  var owner = S.user.role === "owner";
+
+  function find(id) { for (var i = 0; i < PL.items.length; i++) if (PL.items[i].id === id) return PL.items[i]; return null; }
+  function select(p) {
+    PL.sel = p.id;
+    [].forEach.call(list.children, function (r) { var on = r.getAttribute("data-id") === p.id; r.classList.toggle("sel", on); r.setAttribute("aria-current", on ? "true" : "false"); });
+    pv.show(p);
+  }
+  function merge(np) {
+    for (var i = 0; i < PL.items.length; i++) if (PL.items[i].id === np.id) PL.items[i] = np;
+    paint(); if (PL.sel === np.id) pv.refresh(np);
+  }
+  function reload() {
+    return api("projects.list").then(function (j) {
+      if (!j.ok) return;
+      PL.items = j.projects; PL.recentNow = j.recentNow || []; PL.cats = j.categories; PL.tags = j.tags; PL.loaded = true; PL.full = {};
+      var cur = find(PL.sel); if (PL.sel && !cur) { PL.sel = ""; pv.none("Select a project to preview it", "Click a project in the list."); }
+      paint(); if (cur && pv.current() && pv.current().id === cur.id) pv.refresh(cur);
+    });
+  }
+  function change(p, call, msg) {
+    call.then(function (j) {
+      if (!j.ok) { toast(j.message || "Could not change the project.", "bad"); return; }
+      toast(msg, "ok"); refreshPublish(); if (j.project) merge(j.project); reload();
+    });
+  }
+  function setStatus(p, status, msg) { change(p, api("projects.setStatus", { id: p.id, status: status }), msg); }
+  function menuFor(p) {
+    var items = [{ label: "Edit project", run: function () { location.hash = "#/projects/" + p.id; } }];
+    if (p.galleryUrl) items.push({ label: "Open gallery site ↗", run: function () { openNewTab(p.galleryUrl); } });
+    items.push("-");
+    items.push({ label: p.highlight ? "Remove highlight" : "Make a highlight", run: function () { change(p, api("projects.setHighlight", { id: p.id, highlight: !p.highlight }), p.highlight ? "Highlight removed" : "Marked as a highlight"); } });
+    if (p.status !== "published" && p.status !== "archived") items.push({ label: "Mark as published", run: function () { setStatus(p, "published", "Marked as published. Press Publish to put it on the website."); } });
+    if (p.status === "published") items.push({ label: "Move back to drafts", run: function () { setStatus(p, "draft", "Moved to drafts"); } });
+    if (p.status !== "archived") items.push({ label: "Archive", run: function () {
+      confirmBox({ title: "Archive “" + p.title + "”?", body: "It disappears from the website after the next publish. You can bring it back anytime.", ok: "Archive" }).then(function (y) { if (y) setStatus(p, "archived", "Archived"); });
+    } });
+    else items.push({ label: "Restore to drafts", run: function () { setStatus(p, "draft", "Restored to drafts"); } });
+    if (owner) {
+      items.push("-");
+      items.push({ label: "Delete forever…", danger: true, run: function () {
+        confirmBox({ title: "Delete “" + p.title + "”?", body: "This cannot be undone. Archive is safer if you are not sure.", ok: "Delete forever", danger: true }).then(function (y) {
+          if (!y) return;
+          api("projects.delete", { id: p.id }).then(function (j) {
+            if (!j.ok) { toast(j.message || "Could not delete.", "bad"); return; }
+            toast("Deleted", "ok"); refreshPublish();
+            PL.items = PL.items.filter(function (x) { return x.id !== p.id; });
+            if (PL.sel === p.id) { PL.sel = ""; pv.none("Select a project to preview it", "Click a project in the list."); }
+            paint(); reload();
+          });
+        });
+      } });
+    }
+    return items;
+  }
+
   function paint() {
     clear(tabs);
     [["all", "All"], ["published", "Published"], ["draft", "Drafts"], ["archived", "Archived"]].forEach(function (t) {
@@ -25,31 +249,43 @@ function viewProjectList(host) {
       return;
     }
     rows.forEach(function (p) {
-      var live = PL.recentNow.indexOf(p.slug) >= 0;
-      list.appendChild(h("a", { class: "prow", href: "#/projects/" + p.id },
-        h("span", { class: "pthumb" }, p.thumb ? h("img", { src: previewSrc(p.thumb, 200), alt: "", loading: "lazy", onerror: function (e) { e.target.classList.add("bad"); } }) : h("span", { class: "noimg", text: "No photo" })),
-        h("span", { class: "pmain" }, h("b", { text: p.title }), h("small", { text: [p.category, fmtDate(p.date), p.client ? "Client: " + p.client : ""].filter(Boolean).join("  ·  ") })),
-        h("span", { class: "pflags" },
-          chip(STATUS_TXT[p.status] || p.status, p.status),
-          live ? chip("On Recent bar", "live") : null,
-          p.recent !== "auto" ? chip("Recent: " + RECENT_TXT[p.recent], "soft") : null,
-          p.highlight ? chip("Highlight", "gold") : null,
-          p.videoCount ? chip(p.videoCount + (p.videoCount === 1 ? " film" : " films"), "film") : null),
-        h("span", { class: "pmeta", text: p.photoCount + " photo" + (p.photoCount === 1 ? "" : "s") }),
-        h("span", { class: "pmeta", text: (p.updatedBy ? p.updatedBy + ", " : "") + ago(p.updatedAt) })));
+      var more = h("button", { class: "pmore", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "Options for " + p.title, title: "Options", text: "⋯",
+        onclick: function (e) { e.stopPropagation(); openMenu(more, menuFor(p)); } });
+      var row = h("div", { class: "prow" + (PL.sel === p.id ? " sel" : ""), role: "listitem", tabindex: "0", "data-id": p.id, "aria-current": PL.sel === p.id ? "true" : "false" },
+        h("span", { class: "pthumb" }, p.thumb ? coverImg(p.thumb, p.thumbCrop ? 400 : 200, p.thumbCrop, "", function (e) { e.target.classList.add("bad"); }) : h("span", { class: "noimg", text: "No photo" })),
+        h("span", { class: "pmain" },
+          h("b", { text: p.title }),
+          h("small", { text: [p.category, fmtDate(p.date), p.photoCount + " photo" + (p.photoCount === 1 ? "" : "s")].filter(Boolean).join("  ·  ") }),
+          h("span", { class: "pflags" }, flagChips(p))),
+        more);
+      row.addEventListener("click", function (e) {
+        if (e.target.closest && e.target.closest(".pmore")) return;
+        if (wide()) select(p); else location.hash = "#/projects/" + p.id; // on a narrow screen there is no room for the preview, so it opens the editor
+      });
+      row.addEventListener("keydown", function (e) {
+        if (e.target !== row) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); row.click(); }
+        else if (e.key === "ArrowDown" && row.nextElementSibling) { e.preventDefault(); row.nextElementSibling.focus(); }
+        else if (e.key === "ArrowUp" && row.previousElementSibling) { e.preventDefault(); row.previousElementSibling.focus(); }
+        else if (e.key === "F10" && e.shiftKey || e.key === "ContextMenu") { e.preventDefault(); more.click(); }
+      });
+      list.appendChild(row);
     });
   }
   search.addEventListener("input", function () { PL.q = search.value; paint(); });
   host.appendChild(h("div", { class: "head" },
-    h("div", {}, h("h1", { text: "Projects" }), h("p", { class: "sub", text: "Everything on the Catalog page. Add, edit or hide a project here, then press Publish." })),
+    h("div", {}, h("h1", { text: "Projects" }), h("p", { class: "sub", text: "Click a project to preview its gallery. Use ⋯ for more options, or Edit project to change it." })),
     h("a", { class: "btn primary", href: "#/projects/new", text: "+ New project" })));
-  host.appendChild(h("div", { class: "toolbar" }, search, tabs));
-  host.appendChild(list);
-  host.appendChild(h("p", { class: "hint", text: "On the Recent bar means it is on the website's “Recently delivered” bar after the next publish." }));
-  if (PL.loaded) paint();
+  host.appendChild(h("div", { class: "pshell" },
+    h("div", { class: "pleft" }, h("div", { class: "toolbar" }, search, tabs), list, h("p", { class: "hint", text: "On the Recent bar means it is on the website's “Recently delivered” bar after the next publish." })),
+    pv.el));
+  if (PL.loaded) { var keep = find(PL.sel); paint(); if (keep && wide()) pv.show(keep); }
   api("projects.list").then(function (j) {
     if (!j.ok) { clear(list); list.appendChild(h("p", { class: "err", text: j.message || "Could not load projects." })); return; }
-    PL.items = j.projects; PL.recentNow = j.recentNow || []; PL.cats = j.categories; PL.tags = j.tags; PL.loaded = true; paint();
+    PL.items = j.projects; PL.recentNow = j.recentNow || []; PL.cats = j.categories; PL.tags = j.tags; PL.loaded = true; PL.full = {};
+    var cur = find(PL.sel); if (!cur) PL.sel = "";
+    paint();
+    if (cur && wide()) { if (!pv.current() || pv.current().id !== cur.id) pv.show(cur); else pv.refresh(cur); }
   });
 }
 
@@ -84,6 +320,7 @@ function viewProjectForm(host, id) {
     var gallery = on(h("input", { type: "text", maxlength: "500", value: p ? p.galleryUrl : "", placeholder: "https://sites.google.com/view/…  (the client's full gallery)" }));
 
     F.photos = p ? p.photos.map(function (x) { return { id: x.id, tok: x.tok }; }) : [];
+    F.crops = {}; (p && p.crops ? p.crops : []).forEach(function (c) { F.crops[c.id] = { x: c.x, y: c.y, w: c.w, h: c.h }; });
     F.base = p ? p.updatedAt : "";
     F.initialVideos = p ? (p.videos || []) : [];
     var photoBox = photosEditor(F, dirty);
@@ -114,7 +351,7 @@ function viewProjectForm(host, id) {
     function collect(statusOverride) {
       return {
         title: title.value, category: category.value, date: date.value, client: client.value, tags: tags.value, blurb: blurb.value, galleryUrl: gallery.value,
-        photos: F.photos.map(function (x) { return x.id; }), cover: "", videos: filmBox.collect(), recent: recent, highlight: highlight.checked, badge: badge.value, status: statusOverride || status.value,
+        photos: F.photos.map(function (x) { return x.id; }), crops: F.photos.filter(function (x) { return F.crops[x.id]; }).map(function (x) { var c = F.crops[x.id]; return { id: x.id, x: c.x, y: c.y, w: c.w, h: c.h }; }), cover: "", videos: filmBox.collect(), recent: recent, highlight: highlight.checked, badge: badge.value, status: statusOverride || status.value,
       };
     }
     function save(statusOverride, publishAfter, btn) {
@@ -184,96 +421,20 @@ function viewProjectForm(host, id) {
 
 /* small live preview of the album card */
 function previewCard(title, category, date, F) {
-  var img = h("img", { alt: "", class: "pv-img" }), noimg = h("span", { class: "noimg", text: "No photo yet" });
+  var noimg = h("span", { class: "noimg", text: "No photo yet" }), ph = h("div", { class: "pv-ph" }, noimg), shown = "";
   var t = h("b", { class: "pv-t" }), s = h("small", { class: "pv-s" });
-  var wrap = h("div", { class: "pv" }, h("div", { class: "pv-ph" }, img, noimg), h("div", { class: "pv-b" }, t, s));
+  var wrap = h("div", { class: "pv" }, ph, h("div", { class: "pv-b" }, t, s));
   function paint() {
     t.textContent = title.value || "Untitled project";
     s.textContent = [category.value, fmtDate(date.value)].filter(Boolean).join("  ·  ");
-    var f = F.photos[0];
-    img.hidden = !(f && f.tok); noimg.hidden = !!(f && f.tok);
-    if (f && f.tok) img.src = previewSrc(f.tok, 480);
+    var f = F.photos[0], c = f && F.crops && F.crops[f.id], key = f && f.tok ? f.id + JSON.stringify(c || "") : "";
+    noimg.hidden = !!(f && f.tok);
+    if (key !== shown) { // only rebuild the picture when the first photo or its crop changed
+      shown = key; [].slice.call(ph.querySelectorAll("img")).forEach(function (x) { ph.removeChild(x); });
+      if (f && f.tok) { var im = coverImg(f.tok, c ? 960 : 480, c, ""); im.classList.add("pv-img"); ph.appendChild(im); }
+    }
   }
   [title, category, date].forEach(function (i) { i.addEventListener("input", paint); });
   (F.onPhotos = F.onPhotos || []).push(paint); paint();
   return h("section", { class: "card" }, h("h3", { text: "Preview" }), wrap, h("p", { class: "hint", text: "Roughly how it looks as a card. The first photo is the thumbnail." }));
-}
-
-/* ---------------------------------------------------------------- photos */
-function photosEditor(F, dirty) {
-  var grid = h("div", { class: "pgrid" });
-  var ta = h("textarea", { rows: "3", placeholder: "Paste Google Drive links or IDs here. Many at once is fine: one per line, or separated by commas or spaces.", "aria-label": "Photo links" });
-  var note = h("p", { class: "hint", role: "status" });
-  var addBtn = h("button", { class: "btn", type: "button", text: "Add photos" });
-  var dragFrom = -1;
-
-  function paint() {
-    clear(grid);
-    if (!F.photos.length) grid.appendChild(h("div", { class: "pempty", text: "No photos yet. Paste links below." }));
-    F.photos.forEach(function (ph, i) {
-      var tile = h("div", { class: "ptile" + (i === 0 ? " first" : ""), draggable: "true" });
-      var img = ph.tok ? h("img", { src: previewSrc(ph.tok, 320), alt: "Photo " + (i + 1), loading: "lazy", draggable: "false" }) : h("span", { class: "noimg", text: "No preview" });
-      if (ph.tok) {
-        img.addEventListener("error", function () { tile.classList.add("bad"); tile.setAttribute("title", "This photo will not load. In Google Drive set sharing to “Anyone with the link: Viewer”."); });
-      }
-      tile.appendChild(img);
-      if (i === 0) tile.appendChild(h("span", { class: "tbadge", text: "Thumbnail" }));
-      tile.appendChild(h("span", { class: "tnum", text: String(i + 1) }));
-      tile.appendChild(h("div", { class: "tbtns" },
-        i > 0 ? h("button", { type: "button", title: "Make this the thumbnail", "aria-label": "Make photo " + (i + 1) + " the thumbnail", text: "★", onclick: function () { move(i, 0); } }) : null,
-        i > 0 ? h("button", { type: "button", title: "Move earlier", "aria-label": "Move photo " + (i + 1) + " earlier", text: "←", onclick: function () { move(i, i - 1); } }) : null,
-        i < F.photos.length - 1 ? h("button", { type: "button", title: "Move later", "aria-label": "Move photo " + (i + 1) + " later", text: "→", onclick: function () { move(i, i + 1); } }) : null,
-        h("button", { type: "button", class: "x", title: "Remove", "aria-label": "Remove photo " + (i + 1), text: "✕", onclick: function () { F.photos.splice(i, 1); changed(); } })));
-      tile.addEventListener("dragstart", function (e) { dragFrom = i; tile.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", String(i)); } catch (x) {} });
-      tile.addEventListener("dragend", function () { tile.classList.remove("drag"); [].forEach.call(grid.children, function (c) { c.classList.remove("over"); }); });
-      tile.addEventListener("dragover", function (e) { e.preventDefault(); tile.classList.add("over"); });
-      tile.addEventListener("dragleave", function () { tile.classList.remove("over"); });
-      tile.addEventListener("drop", function (e) { e.preventDefault(); if (dragFrom >= 0 && dragFrom !== i) move(dragFrom, i); dragFrom = -1; });
-      grid.appendChild(tile);
-    });
-    (F.onPhotos || []).forEach(function (fn) { fn(); });
-  }
-  function changed() { dirty(); paint(); }
-  function move(from, to) { var x = F.photos.splice(from, 1)[0]; F.photos.splice(to, 0, x); changed(); }
-  function addFiles(files) {
-    var have = {}; F.photos.forEach(function (x) { have[x.id] = 1; });
-    var added = 0, dup = 0;
-    files.forEach(function (f) { if (have[f.id]) dup++; else { have[f.id] = 1; F.photos.push({ id: f.id, tok: f.tok }); added++; } });
-    return [added, dup];
-  }
-
-  addBtn.addEventListener("click", function () {
-    var text = ta.value.trim();
-    if (!text) { note.textContent = "Paste at least one Google Drive link or ID first."; return; }
-    busy(addBtn, true, "Reading links…"); note.textContent = "";
-    api("photos.resolve", { text: text }).then(function (j) {
-      if (!j.ok) { busy(addBtn, false); note.textContent = j.message || "Could not read those links."; return; }
-      var r = addFiles(j.files), msgs = [];
-      if (r[0]) msgs.push("Added " + r[0] + " photo" + (r[0] === 1 ? "" : "s") + ".");
-      if (r[1]) msgs.push(r[1] + " already in the list.");
-      if (j.rejected.length) msgs.push("Could not read: " + j.rejected.join(", ") + ".");
-      var finish = function () { busy(addBtn, false); ta.value = ""; note.textContent = msgs.join(" ") || "Nothing to add."; if (r[0]) changed(); };
-      if (j.folders.length) {
-        if (!S.config.drive) { msgs.push("That is a folder link. Open the folder in Drive, select the photos, and copy their links (or ask an owner to switch on folder import)."); return finish(); }
-        var chain = Promise.resolve();
-        j.folders.forEach(function (fid) {
-          chain = chain.then(function () { return api("drive.folder", { folder: fid }).then(function (fr) {
-            if (!fr.ok) { msgs.push(fr.message || "Could not read the folder."); return; }
-            var rr = addFiles(fr.files); msgs.push("Folder: added " + rr[0] + " photo" + (rr[0] === 1 ? "" : "s") + (fr.files.length >= 120 ? " (the first 120)" : "") + ".");
-            r[0] += rr[0];
-          }); });
-        });
-        chain.then(finish);
-      } else finish();
-    });
-  });
-
-  var box = h("div", { class: "photos" },
-    h("p", { class: "hint", text: "The first photo is the thumbnail. Drag photos to reorder, or use the ← → buttons. ★ makes a photo the thumbnail." }),
-    grid,
-    h("div", { class: "addbox" }, h("label", { class: "lbl", text: "Add from Google Drive" }), ta,
-      h("div", { class: "row" }, addBtn, note),
-      h("small", { class: "hint", text: "Any link style works (share link, open link, or just the ID). The photos must be shared as “Anyone with the link”." + (S.config.drive ? " You can also paste a folder link to add every picture in it." : "") })));
-  paint();
-  return box;
 }
