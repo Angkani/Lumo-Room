@@ -9,7 +9,9 @@
 //   ALLOWED_ORIGINS  optional, extra website addresses allowed to send, separated by commas
 import { json, readJson, clientIp, sameSite } from "./_lib/http.js";
 
-const MAX = { name: 120, email: 160, purpose: 200, items: 1500, details: 3000 };
+// details = "Where: ..." line + what the visitor typed. The page lets them type up to CONFIG.inquiry.notesMax (default 600, at most 900),
+// so this limit has room for that plus the first line. Anything longer is refused instead of being cut off without telling anyone.
+const MAX = { name: 120, email: 160, purpose: 200, items: 1500, details: 1000 };
 const TYPES = new Set(["Shoot", "Rental"]);
 const hits = new Map(); // ip -> [timestamps]; resets when the server instance restarts, which is fine for a small site
 const LIMIT = 5, WINDOW_MS = 10 * 60 * 1000;
@@ -62,6 +64,10 @@ export default async function handler(req, res) {
 
   // Robots fill the hidden "website" box or send within a second. Pretend it worked and drop it.
   if (String(b.website || "").trim() || (Number(b.elapsed) >= 0 && Number(b.elapsed) < 2500)) return json(res, 200, { ok: true });
+
+  if (String(b.details == null ? "" : b.details).length > MAX.details) {
+    return json(res, 400, { ok: false, error: "The details are too long. Please shorten them and send again." });
+  }
 
   const d = {
     type: clean(b.type, 12),

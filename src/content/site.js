@@ -118,8 +118,14 @@ var CONFIG = {
      speed = how fast the strip rolls (pixels per second, 20 slow, 60 fast)
      max   = most films on the Home strip (0 = all of them)
      rollFrom   = from this many films the strip rolls by itself (default 5). With fewer it is a quiet row with arrow buttons you slide.
-     rollOnPhone = true: on a phone it always rolls, even with 2 or 3 films.  false: phones get the slider too. */
-  films: { show: true, speed: 40, max: 0, rollFrom: 5, rollOnPhone: true },
+     rollOnPhone = true: on a phone it always rolls, even with 2 or 3 films.  false: phones get the slider too.
+     The strip always lets a visitor take over: it stops under the mouse, you can drag or swipe it, and the arrow buttons step it.
+     autoSeconds = on an album page with more than one film, how long each film stays before the next one slides in (the long pill fills up as the timer). 0 = never switch by itself. */
+  films: { show: true, speed: 40, max: 0, rollFrom: 5, rollOnPhone: true, autoSeconds: 5 },
+
+  /* INQUIRY FORM  (Book a shoot / Rent equipment)
+     notesMax = the most characters a visitor can type in "Details" / "Notes" (a live counter shows under the box). Up to 900. */
+  inquiry: { notesMax: 600 },
 
   /* BRANDS STRIP: a slow rolling line of logos just above the footer.
      With the admin on, edit it there (page "Brands"). Without it, list them here:

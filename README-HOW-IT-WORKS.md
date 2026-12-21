@@ -130,7 +130,15 @@ A project can carry **as many films as you like** (the admin allows up to 30 per
 
 * The film shows **first on the project page, right under the title**, almost full width. Click it and a full-screen player opens.
 * With **more than one** film, a small switcher appears **inside the picture** (no extra buttons outside it): a pill with dots for
-  up to 7 films, and a compact **‹ 02 / 09 ›** counter beyond that.
+  up to 7 films, and a compact **← 02 / 09 →** counter beyond that.
+* **It changes film by itself, every 5 seconds.** The **long pill is the timer**: it fills up from left to right, and when it is full the next
+  film slides in, its pill takes over and fills again, and after the last film it goes round to the first. (With 8 or more films a thin line under
+  the counter is the timer.) It **waits** while the mouse is over the picture, while someone is working the switcher with the keyboard, while the
+  film player is open, and while the picture is off screen or the tab is in the background. Clicking a pill or an arrow picks a film and restarts
+  its timer. For visitors who asked their device for **reduced motion** it never switches by itself.
+  Change the time with `autoSeconds` under `films` in `site.js` (2 to 60 seconds, `0` = never).
+* **On a phone** you can also **swipe the picture** left and right to change film (the picture follows your finger a little). Swiping up and down
+  still scrolls the page, and a plain tap still opens the player.
   The player's "Now playing" list on the right then shows the project's other films. With only one film it shows the project's photos instead.
 * **Where the film lives:** Google Drive, like the photos. Export it as **MP4 (H.264)**, upload it, share it as
   **"Anyone with the link: Viewer"**, then paste the link into the **Films** card. A preview picture appears so you know it is the right file.
@@ -264,9 +272,17 @@ every film inside a project is on it, newest first, with the project's name unde
 off it, untick *Show on Featured films* in that project, or use the switch on the **Films** page (below).
 
 **How the Home strip moves:** with **fewer than 5** featured films it does **not** scroll by itself. It is a calm row you **slide**
-(swipe, scroll, or the two **arrow buttons** beside "All films"). From **5 films** it rolls by itself like the "Recently delivered" bar
-(pauses when you point at it). **On a phone it always rolls**, even with 2 or 3 films. You can change these in `site.js` under `films`:
+(swipe, scroll, or the two **arrow buttons** beside "All films"). From **5 films** it rolls by itself like the "Recently delivered" bar.
+**On a phone it always rolls**, even with 2 or 3 films. You can change these in `site.js` under `films`:
 `rollFrom` (default 5) and `rollOnPhone` (default true).
+
+**A visitor can always take over a rolling strip**, so a film they just missed can still be opened:
+* **Point at it** with the mouse and it eases to a stop (the cursor ring says **Drag**). Move away and it rolls on.
+* **Drag it** with the mouse, **swipe it** with a finger, or use the trackpad / sideways wheel. It coasts to a stop and then **waits a moment**
+  before rolling again, so the film you were reaching for can be tapped. Scrolling the page up and down still works over it.
+* The two **arrow buttons** also show on a rolling strip and step it by about one screen. It never ends: it simply goes round.
+* **Keyboard:** Tab to a film and the strip stops and brings it into view; Enter opens it.
+* A click that ends a drag never opens a film by accident.
 
 **Films (menu)** lists **every** film on the website in two sections:
 * **From projects:** each film you put inside a project shows here **automatically** (name, which project, "film 2 of 5"), with a
@@ -347,6 +363,11 @@ Open the file, edit, commit, push. Vercel rebuilds by itself.
 * **Sizes, weights, colours, roundness, brightness:** `src/styles/01-tweaks.css`. Every line says what it does.
 * **The little mark before "Latest" / "Cam A":** `marker` in `site.js` (`"none"` default, or `"line"`, `"plus"`, `"slash"`, `"bracket"`).
 * **Hero slideshow photos:** `slideshowPhotos` in `site.js`.
+* **How long each film stays on a project page before the next one slides in:** `autoSeconds` under `films` in `site.js` (default 5, `0` = off).
+* **How much a visitor can type in "Details" / "Notes" of the inquiry form:** `notesMax` under `inquiry` in `site.js` (default 600, at most 900).
+  A live counter shows under the box. The server (`api/inquiry.js`) refuses anything over 1000 characters for that field, so the limit cannot be skipped.
+* **Arrows and the play button:** the icons live in one list near the top of `src/engine/01-core.js` (`prev`, `next`, `upright`, `down`, `play`).
+  Change a shape there and it changes everywhere.
 * **Featured films strip and Brands strip, look and speed:** `films` and `brands` in `site.js` (roll speed, how many films on Home, `rollFrom` = from how many films it rolls instead of sliding, `rollOnPhone`, mono or full-colour logos, which pages show the logo strip).
   The films and brands themselves live in the admin. The lists in `projects.js` (`FILMS`) and `site.js` (`brands.items`) are only the
   fallback for a site **without** a database; once the database is on, the admin's lists win and those two are ignored.

@@ -104,13 +104,18 @@ var IC={
   plus:'<path d="M12 5v14M5 12h14"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   close:'<path d="M6 6l12 12M18 6L6 18"/>',
-  play:'<path d="M8.5 5.5v13l10.5-6.5z"/>',
+  /* play: the triangle's centre of mass sits exactly on the middle of the 24 grid (like the Material "play" glyph), corners softened by a round join.
+     Nothing in the CSS nudges it sideways, so inside a circle it is centred by the same rule every video site uses. */
+  play:'<path d="M8.67 6.2v11.6L18.67 12z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
   pause:'<path d="M8.5 5.5v13M15.5 5.5v13"/>',
   vol:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.5 7.5 0 0 1 0 11"/>',
   mute:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   expand:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-  prev:'<path d="M14.5 6l-6 6 6 6"/>',
-  next:'<path d="M9.5 6l6 6-6 6"/>',
+  /* arrows: thin, long shaft, sharp head (square ends, mitred corner). One family for every previous / next / open button. */
+  prev:'<path d="M20.5 12H3.5M9 6.5L3.5 12 9 17.5" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"/>',
+  next:'<path d="M3.5 12h17M15 6.5l5.5 5.5-5.5 5.5" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"/>',
+  down:'<path d="M6.5 9.5L12 15l5.5-5.5" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"/>',
+  upright:'<path d="M7 17L17 7M8.5 7H17v8.5" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"/>',
   film:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>'
 };
 var IC_NAME={tiktok:"TikTok",youtube:"YouTube",linkedin:"LinkedIn",x:"X",whatsapp:"WhatsApp"};

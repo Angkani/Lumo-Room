@@ -49,7 +49,7 @@ function initSlides(root){
 /* ---- albums: every project opens its own page (#album/<id>) ---- */
 function pad2(n){return (n<10?"0":"")+n}
 function uniqPhotos(p){var seen={},o=[];(p.photos||[]).forEach(function(u){var k=dId(u)||String(u||"");if(!k||seen[k])return;seen[k]=1;o.push(u)});return o}
-var ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+var ARROW=ico("upright"),ARROW_NEXT=ico("next");
 /* catalog tile: sizes and positions come from the position in the list (see .a0 to .a4 in the style block) */
 function catCols(){var c=+((CONFIG.catalog||{}).columns)||2;return Math.max(1,Math.min(3,Math.round(c)))}
 function tile(p,i,arr){
@@ -120,7 +120,7 @@ function renderAlbum(id){
   var gal=url?'<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">Open full gallery</a>':'<span class="soon">Full gallery link coming soon</span>';
   host.innerHTML=
     '<div class="band sc-t ahead'+(vidsOf(p).length?' hasvid':'')+'"><div class="wrap">'+
-      '<div class="atop"><button class="tlink" type="button" data-nav="catalog">&larr; All albums</button><span class="apos">No. '+pad2(i+1)+'</span></div>'+
+      '<div class="atop"><button class="tlink" type="button" data-nav="catalog">'+ico("prev")+'All albums</button><span class="apos">No. '+pad2(i+1)+'</span></div>'+
       '<div class="akick"><span>'+esc(p.cat)+'</span><i></i><span>'+fmt(p.date)+'</span></div>'+
       '<h1 class="atitle">'+words+'</h1>'+
       avBlock(p)+
@@ -129,7 +129,7 @@ function renderAlbum(id){
       '<div id="aStage" class="astage"></div>'+
       '<div class="aend"><h2>Shoot something <em>like this.</em></h2><div class="aendb"><button class="btn" type="button" data-inq="shoot">Book a shoot</button>'+(url?'<a class="btn ghost" href="'+esc(url)+'" target="_blank" rel="noopener">Open full gallery</a>':'')+'</div></div>'+
     '</div></div>'+
-    (nx&&nx!==p?'<div class="band sc-d anext"><div class="wrap"><button class="anx" type="button" data-open="'+esc(nx.id)+'"><span class="ant"><span class="al2">Next album</span><span class="nt">'+esc(nx.title)+'</span><span class="nm">'+esc(nx.cat)+' &middot; '+fmt(nx.date)+'</span></span><span class="nc" aria-hidden="true">'+ARROW+'</span></button></div></div>':'');
+    (nx&&nx!==p?'<div class="band sc-d anext"><div class="wrap"><button class="anx" type="button" data-open="'+esc(nx.id)+'"><span class="ant"><span class="al2">Next album</span><span class="nt">'+esc(nx.title)+'</span><span class="nm">'+esc(nx.cat)+' &middot; '+fmt(nx.date)+'</span></span><span class="nc" aria-hidden="true">'+ARROW_NEXT+'</span></button></div></div>':'');
   avInit(p);
   var stage=$("#aStage");
   if(!list.length){

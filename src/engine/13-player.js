@@ -71,6 +71,7 @@ function vpSide(){
   });
   side.hidden=false;
 }
+var RESTORING=0;   /* true for a moment while focus is handed back after the player closes (so "keyboard focus" is not mistaken for the visitor using the keyboard) */
 function openFilm(list,i){
   if(!list||!list[i])return;
   vpS.list=list.slice();vpS.focus=document.activeElement;vpS.on=true;
@@ -86,7 +87,7 @@ function closeFilm(){
   hideAnim(vp,function(){
     vv.removeAttribute("src");vv.removeAttribute("poster");try{vv.load()}catch(e){}
     vp.classList.remove("playing","loading","ended","err","idle");
-    unlock();if(vpS.focus&&vpS.focus.focus&&document.contains(vpS.focus))vpS.focus.focus();
+    unlock();if(vpS.focus&&vpS.focus.focus&&document.contains(vpS.focus)){RESTORING=1;try{vpS.focus.focus()}finally{RESTORING=0}}
   },420);
 }
 

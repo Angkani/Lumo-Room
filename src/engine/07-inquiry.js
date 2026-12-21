@@ -12,13 +12,29 @@ function renderInqList(){
   $("#iList").innerHTML=ids.length?ids.map(function(id){return '<span>'+esc(gearById(id).name)+'<button type="button" data-idrop="'+id+'" aria-label="Remove">&times;</button></span>'}).join(""):'<span class="empty" style="border:0;padding:0">Nothing selected. Choose gear on the Rental page first.</span>';
 }
 $("#iList").addEventListener("click",function(e){var b=e.target.closest("[data-idrop]");if(!b)return;delete picked[b.getAttribute("data-idrop")];renderInqList();syncPicks();renderList()});
+/* limits on what can be typed: Details / Notes (CONFIG.inquiry.notesMax, up to 900), with a live counter, and sensible caps on the short fields.
+   The server (api/inquiry.js) enforces the same limits, so they cannot be skipped by editing the page. */
+var NOTES_MAX=Math.min(900,Math.max(50,Math.round(+((CONFIG.inquiry||{}).notesMax)||600)));
+var LIM_FIELDS={iName:100,iEmail:160,rPurpose:120};
+Object.keys(LIM_FIELDS).forEach(function(id){var n=$("#"+id);if(n)n.maxLength=LIM_FIELDS[id]});
+function noteCount(ta,out){
+  var n=ta.value.length;
+  out.textContent=n+" / "+NOTES_MAX;
+  out.classList.toggle("hi",n>=NOTES_MAX*0.9&&n<NOTES_MAX);out.classList.toggle("full",n>=NOTES_MAX);
+}
+[["sNotes","sNotesN"],["rNotes","rNotesN"]].forEach(function(p){
+  var ta=$("#"+p[0]),out=$("#"+p[1]);if(!ta||!out)return;
+  ta.maxLength=NOTES_MAX;noteCount(ta,out);
+  ta.addEventListener("input",function(){noteCount(ta,out)});
+});
+function noteCountAll(){[["sNotes","sNotesN"],["rNotes","rNotesN"]].forEach(function(p){noteCount($("#"+p[0]),$("#"+p[1]))})}
 var inqOpenedAt=Date.now();
 function openInquiry(m){
   lastFocus=document.activeElement;inqOpenedAt=Date.now();
   var hp=$("#iWebsite");if(hp)hp.value="";
   $("#iForm").hidden=false;$("#iDone").hidden=true;$("#iFallback").hidden=true;$(".seg").hidden=false;
   var t=todayStr();["sDate","rFrom","rTo"].forEach(function(id){$("#"+id).min=t});
-  setMode(m||mode);showAnim(inq);lock();$("#iEmail").focus();
+  setMode(m||mode);noteCountAll();showAnim(inq);lock();$("#iEmail").focus();
 }
 function closeInquiry(){hideAnim(inq,function(){unlock();if(lastFocus&&lastFocus.focus)lastFocus.focus()})}
 $(".seg").addEventListener("click",function(e){var b=e.target.closest("[data-mode]");if(b)setMode(b.getAttribute("data-mode"))});
@@ -49,6 +65,8 @@ function collect(){
 }
 function validate(d){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))return "Please enter a valid email so we can reply.";
+  var nt=$(mode==="shoot"?"#sNotes":"#rNotes");
+  if(nt&&nt.value.length>NOTES_MAX)return "Please keep the "+(mode==="shoot"?"details":"notes")+" under "+NOTES_MAX+" characters.";
   if(!d.from)return mode==="shoot"?"Please choose a preferred date.":"Please choose a pickup date.";
   if(mode==="rental"){
     if(!d.to)return "Please choose a return date.";

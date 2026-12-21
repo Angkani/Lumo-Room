@@ -286,6 +286,8 @@ extra-strict cookie, so the admin falls back to a normal secure-flag-free cookie
 
 ## 12. Limits and costs (so there are no surprises)
 
+* **Inquiry form limits:** the "Details" / "Notes" box stops at 600 characters on the page (`inquiry.notesMax` in `site.js`, up to 900); the server
+  refuses more than 1000 characters in that field, name 120, email 160, purpose 200 (`MAX` at the top of `api/inquiry.js`).
 * **Vercel Hobby (free)** allows **12 functions** per project. This site uses **5** (`admin`, `cron`, `inquiry`, `m`, `v`: `v` hands films over to Google Drive).
   Hobby is meant for **personal, non-commercial** use: a studio with paying clients is supposed to use **Pro**.
 * **Atlas M0 (free)**: 512 MB (this project will use a few MB), no cost, no card. A free cluster with no connections for a long

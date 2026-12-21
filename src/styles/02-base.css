@@ -145,6 +145,9 @@ body:has(.dock.show) .toast{bottom:calc(5.25rem + env(safe-area-inset-bottom,0px
 .tlink,.arrow{display:inline-flex;align-items:center;gap:0.375rem;padding:0.1875rem 0;border:0;background:none;position:relative;text-align:left;font-family:var(--display);font-size:0.9375rem;font-weight:500;letter-spacing:.005em;color:var(--acc)}
 .tlink::after,.arrow::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor;opacity:.3;transition:opacity .3s var(--ease)}
 .tlink:hover::after,.arrow:hover::after{opacity:1}
+.tlink svg,.arrow svg{width:1.0625em;height:1.0625em;flex:none;fill:none;stroke:currentColor;transition:transform .5s var(--ease)}
+.tlink:hover svg:first-child,.tlink:focus-visible svg:first-child{transform:translateX(-0.1875em)}
+.tlink:hover svg:last-child:not(:first-child),.arrow:hover svg{transform:translateX(0.1875em)}
 .arrow{align-self:flex-start;margin-top:0.375rem}
 .ibtn{display:inline-grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--fg);position:relative;transition:background-color .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease)}
 .ibtn svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -409,7 +412,8 @@ svg.fig{width:90%;height:auto;aspect-ratio:300/520;fill:rgba(23,21,15,.38);filte
 .gstage.noz{cursor:default}
 .gstage img{max-width:88%;max-height:88%;width:auto;height:auto;object-fit:contain;transition:opacity .3s var(--ease);filter:drop-shadow(0 1.125rem 1.375rem rgba(0,0,0,.28))}
 .gstage svg{width:5.25rem;height:5.25rem;stroke:var(--acc);fill:none;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
-.gnav{position:absolute;top:50%;transform:translateY(-50%);width:2.5rem;height:2.5rem;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--fg);font-size:1rem;z-index:3}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--fg);z-index:3}
+.gnav svg,.lbn svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor}
 .gnav:hover{background:var(--gold);color:#17150F;border-color:var(--gold)}
 .gnav.prev{left:0.75rem}.gnav.next{right:0.75rem}
 .gcount{position:absolute;left:0.875rem;bottom:0.75rem;color:var(--mute);z-index:2}
@@ -441,8 +445,24 @@ svg.fig{width:90%;height:auto;aspect-ratio:300/520;fill:rgba(23,21,15,.38);filte
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:0.875rem}
 .fld{display:flex;flex-direction:column;gap:0.375rem;min-width:0}
 .fld label{font-size:0.8125rem;font-weight:500;letter-spacing:.01em;color:var(--mute)}
-.fld input,.fld select,.fld textarea{width:100%;font:inherit;font-size:1rem;color:var(--fg);background:var(--card);border:1px solid var(--line);padding:0.75rem 0.875rem;border-radius:var(--r-s)}
+.fld input,.fld select,.fld textarea{width:100%;font:inherit;font-size:1rem;line-height:1.35;color:var(--fg);background:var(--card);border:1px solid var(--line);padding:0.75rem 0.875rem;border-radius:var(--r-s)}
+/* one height for every single-line field, so a date, a dropdown and a text box sit on the same line */
+.fld input,.fld select{height:2.875rem;padding-block:0}
 .fld textarea{min-height:5.25rem;resize:vertical}
+/* the dropdown: the browser's own arrow is removed and a thin chevron sits inside the box with the same inner space as the text on the left */
+.sel{position:relative;display:block}
+.fld select{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding-right:2.75rem;text-overflow:ellipsis;cursor:pointer}
+.sel .chev{position:absolute;top:50%;right:0.875rem;width:1.125rem;height:1.125rem;margin-top:-0.5625rem;color:var(--mute);pointer-events:none;transition:color .3s var(--ease)}
+.sel .chev svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor}
+.sel:hover .chev,.sel:focus-within .chev{color:var(--fg)}
+/* dates: same look in every browser (Safari on a phone draws them smaller and centred) */
+.fld input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;text-align:left}
+.fld input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.35em}
+.fld input[type=date]::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer;margin:0 -0.125rem 0 0.25rem;transition:opacity .3s var(--ease)}
+.fld input[type=date]:hover::-webkit-calendar-picker-indicator{opacity:.9}
+.fld .cnt{align-self:flex-end;font-size:0.75rem;line-height:1;color:var(--mute);font-variant-numeric:tabular-nums;transition:color .3s var(--ease)}
+.fld .cnt.hi{color:var(--acc)}
+.fld .cnt.full{color:var(--err)}
 .fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
 .ilist{display:flex;flex-wrap:wrap;gap:0.5rem}
 .ilist span{display:inline-flex;align-items:center;gap:0.5rem;border:1px solid var(--line);border-radius:62.4375rem;padding:0.3125rem 0.5rem 0.3125rem 0.8125rem;font-size:0.875rem}
@@ -552,7 +572,8 @@ html.cc select{cursor:pointer!important}
 .lbx,.lbn{position:absolute;z-index:3;padding:0;border:1px solid rgba(244,241,233,.35);border-radius:50%;background:rgba(9,8,5,.55);color:#F4F1E9;transition:background-color .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease)}
 .lbx:hover,.lbn:hover,.lbz button:hover{background:var(--gold);color:#17150F;border-color:var(--gold)}
 .lbx{top:max(0.75rem,env(safe-area-inset-top,0px));right:max(0.75rem,env(safe-area-inset-right,0px));width:2.625rem;height:2.625rem;font-size:1.25rem;line-height:1}
-.lbn{top:50%;transform:translateY(-50%);width:2.875rem;height:2.875rem;font-size:1.125rem}
+.lbn{top:50%;transform:translateY(-50%);display:grid;place-items:center;width:2.875rem;height:2.875rem}
+.lbn svg{width:1.25rem;height:1.25rem}
 .lbn.prev{left:max(0.75rem,env(safe-area-inset-left,0px))}
 .lbn.next{right:max(0.75rem,env(safe-area-inset-right,0px))}
 .lbbar{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.625rem 1rem;flex-wrap:wrap}

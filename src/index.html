@@ -332,12 +332,12 @@
         <div id="fShoot" class="stack">
           <div class="row2">
             <div class="fld"><label for="sType">Type of shoot</label>
-              <select id="sType"><option>Debut</option><option>Baptism</option><option>Birthday</option><option>Christening</option><option>Wedding</option><option>Commercial / product</option><option>Corporate</option><option>Other</option></select></div>
+              <div class="sel"><select id="sType"><option>Debut</option><option>Baptism</option><option>Birthday</option><option>Christening</option><option>Wedding</option><option>Commercial / product</option><option>Corporate</option><option>Other</option></select><span class="chev" data-ico="down" aria-hidden="true"></span></div></div>
             <div class="fld"><label for="sDate">Preferred date</label><input id="sDate" type="date"></div>
           </div>
           <div class="fld"><label for="sPlace">Where</label>
-            <select id="sPlace"><option>In our studio</option><option>On location</option><option>Not sure yet</option></select></div>
-          <div class="fld"><label for="sNotes">Details</label><textarea id="sNotes" placeholder="Tell us about the concept, the guests, the deliverables you need."></textarea></div>
+            <div class="sel"><select id="sPlace"><option>In our studio</option><option>On location</option><option>Not sure yet</option></select><span class="chev" data-ico="down" aria-hidden="true"></span></div></div>
+          <div class="fld"><label for="sNotes">Details</label><textarea id="sNotes" placeholder="Tell us about the concept, the guests, the deliverables you need." aria-describedby="sNotesN"></textarea><span class="cnt" id="sNotesN"></span></div>
         </div>
         <div id="fRental" class="stack" hidden>
           <div class="row2">
@@ -346,7 +346,7 @@
           </div>
           <div class="fld"><label for="rPurpose">Purpose</label><input id="rPurpose" list="purposes" placeholder="What will you shoot?"><datalist id="purposes"><option value="Event coverage"><option value="Commercial shoot"><option value="Film or video project"><option value="Photo shoot"><option value="School or org project"></datalist></div>
           <div class="fld"><label>Selected equipment</label><div class="ilist" id="iList"></div></div>
-          <div class="fld"><label for="rNotes">Notes (optional)</label><textarea id="rNotes"></textarea></div>
+          <div class="fld"><label for="rNotes">Notes (optional)</label><textarea id="rNotes" aria-describedby="rNotesN"></textarea><span class="cnt" id="rNotesN"></span></div>
         </div>
         <div class="hp" aria-hidden="true"><label>Leave this empty<input id="iWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
         <p class="err" id="iErr" role="alert"></p>
@@ -429,7 +429,7 @@
     <div class="vpinfo">
       <span class="vpk mono" id="vpK">Film</span>
       <h2 id="vpT"></h2>
-      <p class="vpfrom" id="vpFromBox"><span class="mono">From</span><b id="vpFromN"></b><a class="vpgo" id="vpFrom" href="#" hidden><span id="vpFromT">View project</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></p>
+      <p class="vpfrom" id="vpFromBox"><span class="mono">From</span><b id="vpFromN"></b><a class="vpgo" id="vpFrom" href="#" hidden><span id="vpFromT">View project</span><span data-ico="upright"></span></a></p>
     </div>
     <div class="vpnp" id="vpNp"><span class="vpnl mono" id="vpNl">Now playing</span><div class="vplist" id="vpList"></div></div>
   </div>
@@ -438,8 +438,8 @@
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
   <button class="lbx" type="button" id="lbClose" aria-label="Close">&times;</button>
   <div class="lbstage" id="lbStage"><img id="lbImg" alt="" draggable="false"></div>
-  <button class="lbn prev" type="button" id="lbPrev" aria-label="Previous photo">&larr;</button>
-  <button class="lbn next" type="button" id="lbNext" aria-label="Next photo">&rarr;</button>
+  <button class="lbn prev" type="button" id="lbPrev" aria-label="Previous photo" data-ico="prev"></button>
+  <button class="lbn next" type="button" id="lbNext" aria-label="Next photo" data-ico="next"></button>
   <div class="lbbar"><span class="mono" id="lbInfo"></span><div class="lbz"><button type="button" id="lbOut" aria-label="Zoom out">&minus;</button><button type="button" id="lbReset" aria-label="Reset zoom">1&times;</button><button type="button" id="lbIn" aria-label="Zoom in">+</button></div></div>
   <div class="lbthumbs" id="lbThumbs"></div>
 </div>

@@ -124,7 +124,7 @@ function openGear(id,keep){
   var ph=gearPhotos(g), many=ph.length>1;
   var media='<div class="gmedia"><div class="gstage'+(ph.length?'':' noz')+'" id="gStage">'+
     (ph.length?'<img id="gImg" alt="'+esc(g.name)+'">':'<svg viewBox="0 0 32 32" aria-hidden="true">'+catIcon(g.cat)+'</svg>')+
-    (many?'<button class="gnav prev" type="button" id="gPrev" aria-label="Previous photo">&larr;</button><button class="gnav next" type="button" id="gNext" aria-label="Next photo">&rarr;</button>':'')+
+    (many?'<button class="gnav prev" type="button" id="gPrev" aria-label="Previous photo">'+ico("prev")+'</button><button class="gnav next" type="button" id="gNext" aria-label="Next photo">'+ico("next")+'</button>':'')+
     '</div>'+
     (many?'<div class="gthumbs" id="gThumbs"></div>':'')+'</div>';
   var inc=(g.includes&&g.includes.length)?'<div class="gsub">What is included</div><ul class="glist">'+g.includes.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':'';
