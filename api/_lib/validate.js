@@ -1,6 +1,6 @@
 // Everything that comes from the admin page is checked here BEFORE it goes anywhere near the database.
 // Rules: only plain text and numbers get through, lengths are capped, links must be https, and Drive links/IDs are cleaned to bare IDs.
-import { driveId } from "./token.js";
+import { driveId, MIN_CROP, GOOGLE_URL } from "./token.js";
 
 export class Bad extends Error {
   constructor(message, field = "", status = 400, fields = null) {
@@ -162,6 +162,8 @@ export function validateProject(input, { knownCategories = [] } = {}) {
     return id;
   });
 
+  v.crops = run("crops", () => cropList(input.crops, v.photos));
+
   v.videos = run("videos", () => videoList(input.videos));
 
   if (Object.keys(errors).length) throw new Bad("Please fix the highlighted fields.", "", 400, errors);
@@ -169,7 +171,7 @@ export function validateProject(input, { knownCategories = [] } = {}) {
 }
 
 // ---- Drive files that are videos or logos: one link or bare ID in, a bare ID out (or "" when optional and empty)
-const GOOGLE_HOST = /^https?:\/\/([\w-]+\.)*(google\.com|googleusercontent\.com)(\/|$|\?)/i;
+const GOOGLE_HOST = GOOGLE_URL;
 export function oneDriveId(v, { field, label, required = false } = {}) {
   if (v == null) v = "";
   if (typeof v !== "string") throw new Bad(`${label} is not valid.`, field);
@@ -182,8 +184,68 @@ export function oneDriveId(v, { field, label, required = false } = {}) {
   return id;
 }
 
-// up to 2 films per project:  [{ id (the Drive video), title, thumb (a Drive photo, optional), feature }]
-export const MAX_VIDEOS = 2;
+// ---- a brand logo: a Google Drive file (a bare ID comes out) OR a picture on the web (a clean https:// address comes out).
+// The website loads a web logo straight from the site that holds it, so it is only a link: nothing is fetched or stored here.
+const PRIVATE_HOST = /^(localhost|.*\.(local|localhost|internal|lan|home|corp|test|invalid|example))$/i;
+export function webImageUrl(v, { field, label }) {
+  let s = String(v).trim();
+  if (/^\/\//.test(s)) s = "https:" + s;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s.replace(/^\/+/, "");
+  if (/^http:\/\//i.test(s)) s = "https://" + s.slice(7); // the website upgrades these anyway
+  let u;
+  try { u = new URL(s); } catch { throw new Bad(`${label} does not look like a web address.`, field); }
+  if (u.protocol !== "https:") throw new Bad(`${label} must start with https:// . In the browser, right-click the picture and choose “Copy image address”.`, field);
+  if (u.username || u.password) throw new Bad(`${label} must not contain a password.`, field);
+  const host = u.hostname.toLowerCase();
+  if (/\.(png|jpe?g|gif|svg|webp|avif|ico|bmp)$/.test(host)) throw new Bad(`${label} looks like a file name, not a web address. Paste the full address that starts with https:// .`, field);
+  if (!host.includes(".") || /^[\d.]+$/.test(host) || host.includes(":") || host.startsWith("[") || host.endsWith(".") || PRIVATE_HOST.test(host)) throw new Bad(`${label} must be a public website address.`, field);
+  if (u.port && u.port !== "443") throw new Bad(`${label} must be a normal https:// address (no port number).`, field);
+  u.hash = "";
+  if (u.href.length > 500) throw new Bad(`${label} is too long. Use a shorter address of the same picture.`, field);
+  return u.href;
+}
+export function logoRef(v, { field, label } = {}) {
+  if (v == null) return "";
+  if (typeof v !== "string") throw new Bad(`${label} is not valid.`, field);
+  const s = v.trim();
+  if (!s) return "";
+  if (/^(data|blob|javascript|file|ftp|about|chrome|view-source):/i.test(s)) throw new Bad(`${label}: that kind of address cannot be used. Right-click the picture and choose “Copy image address” (it should start with https://), or put the logo in Google Drive.`, field);
+  if (/\/folders\//.test(s)) throw new Bad(`${label}: that is a folder link. Paste the link of one file.`, field);
+  // "www.acme.com/d/abcdefghij/logo.png" (no https://) is a web address, not a Drive link
+  const bareWeb = !/^[a-z][a-z0-9+.-]*:\/\//i.test(s) && /^(\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/|\?|$)/.test(s) && !/^(\/\/)?([\w-]+\.)*(google\.com|googleusercontent\.com)(\/|\?|$)/i.test(s);
+  if (!bareWeb && (driveId(s) || PHOTO_ID.test(s))) return oneDriveId(s, { field, label });
+  if (GOOGLE_URL.test(s) && /drive\.google\.com|docs\.google\.com/i.test(s)) return oneDriveId(s, { field, label }); // a Drive link we cannot read: say so clearly
+  if (/\s/.test(s)) throw new Bad(`${label} is not a Drive link or a web address of a picture.`, field);
+  return webImageUrl(s, { field, label });
+}
+
+// Crops: [{ id (one of the project's photos), x, y, w, h }], each number a fraction (0 to 1) of the whole picture. Nothing is changed in Drive.
+const r4 = (n) => Math.round(n * 10000) / 10000;
+export function cropList(input, photos) {
+  const list = input == null ? [] : input;
+  if (!Array.isArray(list) || list.length > 120) throw new Bad("Too many crops.", "crops");
+  const have = new Set(Array.isArray(photos) ? photos : []);
+  const seen = new Set(), out = [];
+  for (const c of list) {
+    if (!c || typeof c !== "object" || Array.isArray(c)) throw new Bad("A crop is not valid.", "crops");
+    if (typeof c.id !== "string") throw new Bad("A crop is missing its photo.", "crops");
+    const id = driveId(c.id.trim()) || c.id.trim();
+    for (const k of ["x", "y", "w", "h"]) if (typeof c[k] !== "number" || !Number.isFinite(c[k]) || c[k] < 0 || c[k] > 1) throw new Bad("A crop has a number outside the picture.", "crops");
+    if (!have.has(id)) continue; // the photo was removed meanwhile: its crop goes with it
+    if (seen.has(id)) throw new Bad("A photo has two crops.", "crops");
+    seen.add(id);
+    let x = r4(c.x), y = r4(c.y), w = r4(c.w), h = r4(c.h);
+    if (x + w > 1) w = r4(1 - x);
+    if (y + h > 1) h = r4(1 - y);
+    if (w < MIN_CROP || h < MIN_CROP) throw new Bad("A crop is too small. Make the cropped area bigger.", "crops");
+    if (x <= 0.002 && y <= 0.002 && w >= 0.996 && h >= 0.996) continue; // that is the whole picture: no crop
+    out.push({ id, x, y, w, h });
+  }
+  return out;
+}
+
+// any number of films per project:  [{ id (the Drive video), title, thumb (a Drive photo, optional), feature }]
+export const MAX_VIDEOS = 30; // a generous ceiling so one bad request cannot bloat the record
 export function videoList(input) {
   const list = input == null ? [] : input;
   if (!Array.isArray(list) || list.length > MAX_VIDEOS) throw new Bad(`A project can have up to ${MAX_VIDEOS} films.`, "videos");
@@ -232,8 +294,8 @@ export function validateBrands(input) {
     try {
       if (!b || typeof b !== "object" || Array.isArray(b)) throw new Bad("This brand is not valid.", key);
       const name = clean(b.name, { max: 60, field: key, label: "Brand name" });
-      const logo = oneDriveId(b.logo, { field: key, label: "Logo" });
-      const logoDark = oneDriveId(b.logoDark, { field: key, label: "Dark-mode logo" });
+      const logo = logoRef(b.logo, { field: key, label: "Logo" });
+      const logoDark = logoRef(b.logoDark, { field: key, label: "Dark-mode logo" });
       if (!name && !logo) throw new Bad("Give each brand a name or a logo.", key);
       if (logoDark && !logo) throw new Bad("Add the normal logo too, the dark one is an extra.", key);
       out.push({ name, logo, logoDark, url: httpsUrl(b.url, key, "Brand link") });
