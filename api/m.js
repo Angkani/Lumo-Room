@@ -4,13 +4,17 @@
 // never appear in the page or in the browser's network tab, and Vercel keeps a copy close to your visitors,
 // which is also faster than asking Google Drive every time.
 import { Readable } from "node:stream";
-import { openToken } from "./_lib/token.js";
+import { openMedia } from "./_lib/token.js";
 import { send } from "./_lib/http.js";
 
 // Pictures are only ever produced at these widths, so the cache stays small and tidy.
 const WIDTHS = [200, 320, 480, 640, 800, 960, 1280, 1600, 1920, 2560];
 const MAX_BYTES = 14 * 1024 * 1024;
 const UA = "Mozilla/5.0 (compatible; LumoMedia/1.0)";
+
+// cropping is done with "sharp". If it is ever missing the picture is still served, just uncropped.
+let sharpP = null;
+const getSharp = () => (sharpP ||= import("sharp").then((m) => m.default || m).catch(() => null));
 
 function pickWidth(raw) {
   const n = parseInt(raw, 10);
@@ -39,36 +43,78 @@ export default async function handler(req, res) {
 
   const url = new URL(req.url, "http://x");
   const token = url.searchParams.get("k") || url.pathname.split("/").pop();
-  const id = openToken(decodeURIComponent(token || ""), secret);
+  const { id, crop } = openMedia(decodeURIComponent(token || ""), secret);
   if (!id) return send(res, 404, "Not found", { "Cache-Control": "public, max-age=300" });
 
   const original = url.searchParams.get("o") === "1";
   const w = pickWidth(url.searchParams.get("w"));
+  const biggest = WIDTHS[WIDTHS.length - 1];
 
-  for (const src of sources(id, w, original)) {
-    try {
-      const up = await fetch(src, {
-        redirect: "follow",
-        headers: { "User-Agent": UA, Accept: "image/*,*/*;q=0.5" },
-        signal: AbortSignal.timeout(5000),
-      });
-      const type = up.headers.get("content-type") || "";
-      const size = Number(up.headers.get("content-length") || 0);
-      if (!up.ok || !/^image\//i.test(type) || !up.body) continue;
-      if (size > MAX_BYTES) continue;
+  // a cropped photo is tried cropped first; if cropping is impossible right now the plain picture is served (briefly cached) rather than nothing
+  for (const useCrop of crop ? [crop, null] : [null]) {
+    // when cropping, ask Drive for enough pixels that the cropped part still has the width wanted
+    const fetchW = useCrop ? WIDTHS.find((x) => x >= Math.min(w / useCrop[2], biggest)) || biggest : w;
+    const keep = useCrop || !crop ? "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800" : "public, max-age=60, s-maxage=60";
+    for (const src of sources(id, fetchW, original && !useCrop)) {
+      try {
+        const up = await fetch(src, {
+          redirect: "follow",
+          headers: { "User-Agent": UA, Accept: "image/*,*/*;q=0.5" },
+          signal: AbortSignal.timeout(5000),
+        });
+        const type = up.headers.get("content-type") || "";
+        const size = Number(up.headers.get("content-length") || 0);
+        if (!up.ok || !/^image\//i.test(type) || !up.body) continue;
+        if (size > MAX_BYTES) continue;
 
-      res.statusCode = 200;
-      res.setHeader("Content-Type", type);
-      if (size) res.setHeader("Content-Length", String(size));
-      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800");
-      res.setHeader("X-Content-Type-Options", "nosniff");
-      res.setHeader("Content-Disposition", "inline");
-      if (req.method === "HEAD") return res.end();
-      Readable.fromWeb(up.body).on("error", () => res.destroy()).pipe(res);
-      return;
-    } catch {
-      /* try the next source */
+        if (useCrop && req.method !== "HEAD") {
+          const out = await cropped(up, useCrop, w, original);
+          if (!out) continue; // could not crop this copy: try the next source
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "image/jpeg");
+          res.setHeader("Content-Length", String(out.length));
+          res.setHeader("Cache-Control", keep);
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          res.setHeader("Content-Disposition", "inline");
+          return res.end(out);
+        }
+
+        res.statusCode = 200;
+        res.setHeader("Content-Type", useCrop ? "image/jpeg" : type);
+        if (size && !useCrop) res.setHeader("Content-Length", String(size));
+        res.setHeader("Cache-Control", keep);
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Content-Disposition", "inline");
+        if (req.method === "HEAD") return res.end();
+        Readable.fromWeb(up.body).on("error", () => res.destroy()).pipe(res);
+        return;
+      } catch {
+        /* try the next source */
+      }
     }
   }
   return send(res, 502, "Could not load this picture right now.", { "Cache-Control": "no-store" });
+}
+
+// read the (size-capped) picture, cut out the crop, shrink to the asked width, hand back a JPEG. Returns null when it cannot.
+async function cropped(up, crop, w, original) {
+  const sharp = await getSharp();
+  if (!sharp) return null;
+  try {
+    const chunks = []; let n = 0;
+    for await (const c of Readable.fromWeb(up.body)) { n += c.length; if (n > MAX_BYTES) return null; chunks.push(c); }
+    const buf = Buffer.concat(chunks);
+    const img = sharp(buf, { failOn: "error", limitInputPixels: 80e6 }).rotate();
+    const meta = await img.metadata();
+    const rot = meta.orientation && meta.orientation >= 5; // sideways photos report swapped sizes
+    const W = rot ? meta.height : meta.width, H = rot ? meta.width : meta.height;
+    if (!W || !H) return null;
+    const left = Math.min(W - 1, Math.round(crop[0] * W)), top = Math.min(H - 1, Math.round(crop[1] * H));
+    const cw = Math.max(1, Math.min(W - left, Math.round(crop[2] * W))), ch = Math.max(1, Math.min(H - top, Math.round(crop[3] * H)));
+    // never make the picture bigger than the pixels we really have
+    const outW = original ? cw : Math.min(w, cw);
+    return await img.extract({ left, top, width: cw, height: ch }).resize({ width: outW, withoutEnlargement: true }).jpeg({ quality: 84, progressive: true }).toBuffer();
+  } catch {
+    return null;
+  }
 }
