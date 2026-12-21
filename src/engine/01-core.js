@@ -19,7 +19,7 @@ function projById(id){return PROJECTS.filter(function(p){return p.id===id})[0]}
    Pictures with a code are asked from  /m/<code>  on your own site, so the real Drive link never shows in the page. */
 var TOK=/^m~[\w-]{20,}$/;
 function isMedia(u){u=String(u||"").trim();return TOK.test(u)||!!dId(u)}
-function dId(u){u=String(u||"");var m=u.match(/\/d\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/)||u.match(/^([\w-]{20,})$/);return m?m[1]:""}
+function dId(u){u=String(u||"");if(/^[a-z][a-z0-9+.-]*:\/\//i.test(u)&&!/^https?:\/\/([\w-]+\.)*(google\.com|googleusercontent\.com)(\/|$|\?|#)/i.test(u))return "";var m=u.match(/\/d\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/)||u.match(/^([\w-]{20,})$/);return m?m[1]:""}
 function imgSrcs(u,w,original){
   u=String(u||"").trim();
   if(TOK.test(u))return ["/m/"+u+(original?"?o=1":"?w="+(w||1600))];
@@ -109,6 +109,8 @@ var IC={
   vol:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.5 7.5 0 0 1 0 11"/>',
   mute:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   expand:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  prev:'<path d="M14.5 6l-6 6 6 6"/>',
+  next:'<path d="M9.5 6l6 6-6 6"/>',
   film:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>'
 };
 var IC_NAME={tiktok:"TikTok",youtube:"YouTube",linkedin:"LinkedIn",x:"X",whatsapp:"WhatsApp"};
