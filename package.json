@@ -1,6 +1,6 @@
 {
   "name": "lumo-site",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "Lumo Room website: static site built from src/, with two small server handlers in api/.",
@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "mongodb": "^7.10.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
   }
 }
