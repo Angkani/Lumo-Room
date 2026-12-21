@@ -107,6 +107,17 @@ picture inside is added. If it is not switched on, the form tells you.
 **Step 4. Arrange them.**
 * The **first photo is the thumbnail** (the album cover on the Catalog and the Home page).
 * **★** makes a photo the thumbnail. **← →** move it. **✕** removes it. You can also **drag and drop**.
+* **Select many:** tick the **circle** in a photo's corner (hold **Shift** to tick a whole run). A bar appears with
+  *Select all, Clear, ← Earlier, Later →, To the start, To the end* and *Remove*. **Drag any ticked photo and the whole selection
+  moves with it**: drop it on the left half of a photo to go before it, the right half to go after it. A photo you did not tick
+  moves alone. (On a phone use the bar's buttons: touch screens cannot drag.)
+* **Click a photo to enlarge it.** In the big view you can step through the photos (‹ ›, or the arrow keys), make a photo the
+  thumbnail, or remove it.
+* **Crop:** in the big view pick a shape: **Original** (no crop), **Square**, **Portrait 4:5**, **Portrait 2:3**, **Landscape 3:2**,
+  **Wide 16:9**, or **Custom** (any shape). Drag the box to move it and drag its handles to resize (arrow keys nudge it, Shift + arrows resize it).
+  **Apply crop**, or just move to the next photo / press **Done**, keeps it; **Esc** closes without applying. Then **Save** the project.
+  The crop is **non-destructive**: your file in Drive is never changed. The website cuts the cropped part out when it shows the photo,
+  everywhere (cards, the album, the full-screen viewer). A **Cropped** tag shows on cropped photos. Choose **Original** to undo.
 * The small **Preview** card on the right shows roughly how the album will look.
 
 > *"Why can't I just pick photos from inside Google Drive?"* Google's picker needs every teammate to sign in with Google
@@ -115,11 +126,12 @@ picture inside is added. If it is not switched on, the form tells you.
 
 ### 4.4 Films (optional)
 
-A project can carry **up to 2 films**. If it has none, the project page looks exactly as it did before: no empty space.
+A project can carry **as many films as you like** (the admin allows up to 30 per project). If it has none, the project page looks exactly as it did before: no empty space.
 
 * The film shows **first on the project page, right under the title**, almost full width. Click it and a full-screen player opens.
-* With **two** films, a small pill-and-dot switcher appears **inside the picture** (no extra buttons outside it).
-  The player's "Now playing" list on the right then shows the other film. With only one film it shows the project's photos instead.
+* With **more than one** film, a small switcher appears **inside the picture** (no extra buttons outside it): a pill with dots for
+  up to 7 films, and a compact **‹ 02 / 09 ›** counter beyond that.
+  The player's "Now playing" list on the right then shows the project's other films. With only one film it shows the project's photos instead.
 * **Where the film lives:** Google Drive, like the photos. Export it as **MP4 (H.264)**, upload it, share it as
   **"Anyone with the link: Viewer"**, then paste the link into the **Films** card. A preview picture appears so you know it is the right file.
   1080p and under about 150 MB plays smoothest. **YouTube and Vimeo links are not accepted** (this keeps the site private and fast).
@@ -127,7 +139,8 @@ A project can carry **up to 2 films**. If it has none, the project page looks ex
 * **Thumbnail:** three choices. **Video frame** (the default: the picture Google Drive makes from the film), **Project photo**
   (click one of this project's photos), or **Other photo** (paste a Drive link of any picture). A small preview shows the result.
 * **Show on Featured films:** on by default. Untick it to keep that film only on its project page.
-* **Make this the first film** swaps the two. **Remove film** takes it off the project (the file stays in Drive).
+* Each film is a row you can **open or close** (with many films only the first stays open). **↑ ↓** change the order (the first film
+  shows under the title). **Remove** takes a film off the project (the file stays in Drive).
 
 ### 4.5 Where it shows
 
@@ -147,6 +160,32 @@ A project can carry **up to 2 films**. If it has none, the project page looks ex
 * If you leave the page with unsaved changes, the admin asks first.
 * If someone else edited the same project while you had it open, the save is refused with their name, so
   nobody silently erases anybody's work. Reload the project and redo your change.
+
+---
+
+## 4b. The Projects page: list, live preview and the ⋯ menu
+
+On a wide screen the **Projects** page has two sides.
+
+* **Left:** the list (search and the All / Published / Drafts / Archived tabs).
+* **Right:** a **preview of the project you click**. It does **not** open the editor: clicking only selects. Press **Edit project**
+  (top of the preview, or in the ⋯ menu) to change it.
+  * **Gallery site** tab: loads the project's real **"Link to the full gallery"** website right inside the page, so you can look
+    at the client's gallery without leaving. **Desktop / Tablet / Phone** change the width, **Reload** reloads it,
+    **Open gallery ↗** opens it in a new tab. *If the preview stays blank or says "refused to connect", that gallery website does not allow
+    being shown inside another page (some, like certain Google Sites settings, block it). Use **Open gallery** instead.* A project with no
+    gallery link says so and offers to add one.
+  * **Details** tab: cover, number of photos and films, what was included, who changed it last, the film list and the photo strip.
+* **⋯ beside each project:** **Edit project**, **Open gallery site**, **Make / Remove highlight**, **Mark as published** or
+  **Move back to drafts**, **Archive** (asks first) or **Restore to drafts**, and **Delete forever…** (owners only, asks first).
+  These save straight away; press **Publish** afterwards to put them on the website. It works with the keyboard too
+  (Tab to the ⋯, Enter, arrow keys, Esc).
+* On a **phone or narrow window** there is no room for a preview, so a click opens the editor like before; the ⋯ menu still works.
+
+> **How the gallery preview stays safe.** The admin page is locked so it can never show another website inside itself.
+> The preview therefore runs in a tiny separate page, `/pv`, which holds no login, no data and no admin code. It only accepts
+> an `https://` address that belongs to a **different** website, puts it in a sandboxed frame (it cannot navigate the admin away,
+> cannot read the admin, sends no referrer), and can itself only be shown inside our own admin. Nothing from the gallery site can reach your account.
 
 ---
 
@@ -222,16 +261,29 @@ allow). **Check it now and then.** If you see sign-ins you do not recognize, tel
 
 **Featured films** on the website (the Home strip after "Recently delivered", and the Films page) are filled **automatically**:
 every film inside a project is on it, newest first, with the project's name under it. Nothing to do. To keep a project film
-off it, untick *Show on Featured films* in that project.
+off it, untick *Show on Featured films* in that project, or use the switch on the **Films** page (below).
 
-**Films (menu)** is for films that belong to **no project**: a showreel, a brand video, behind the scenes.
+**How the Home strip moves:** with **fewer than 5** featured films it does **not** scroll by itself. It is a calm row you **slide**
+(swipe, scroll, or the two **arrow buttons** beside "All films"). From **5 films** it rolls by itself like the "Recently delivered" bar
+(pauses when you point at it). **On a phone it always rolls**, even with 2 or 3 films. You can change these in `site.js` under `films`:
+`rollFrom` (default 5) and `rollOnPhone` (default true).
+
+**Films (menu)** lists **every** film on the website in two sections:
+* **From projects:** each film you put inside a project shows here **automatically** (name, which project, "film 2 of 5"), with a
+  **switch** to put it on or take it off Featured films without opening the project. To change the file, name or thumbnail, open the project.
+  A film of a draft or archived project is marked "not on the site yet".
+* **Not part of a project:** films that belong to **no project**: a showreel, a brand video, behind the scenes.
 * **Name**, **Small line** (shown instead of a project name, e.g. "Brand film · 2026"), **Film** link, **Thumbnail**
   (video frame or a Drive photo), **Date** (they are sorted newest first; empty = oldest), an optional **Link** (a "Visit" button
   on the player, https only) and **Status**: *Shown* or *Hidden* (draft).
 * Editors can add, edit and hide films. Only **owners** can delete one.
 
 **Brands (menu)** is the rolling logo strip above the footer. Add a brand with a **logo** (transparent PNG, wide and simple,
-about 600 px across, from Google Drive), a **name** (used as text when there is no logo) and an optional **link**.
+about 600 px across), a **name** (used as text when there is no logo) and an optional **link**.
+The logo can come from **Google Drive** (paste the Drive link) **or from the web**: on any website right-click the logo, choose
+**Copy image address**, and paste it into the logo box (an address that starts with `https://`). A preview shows it before you save.
+*A web logo is loaded straight from that website, so if they take it down the logo disappears from your site. For a lasting logo use Drive.*
+Addresses that start with `data:` or `blob:` (what some "copy image" options give) cannot be used; the box tells you.
 The website shows every logo in one soft colour so they sit together. If a logo is dark and disappears on the dark theme,
 open *A different logo for dark mode* and add a light version. Use the **← →** arrows to set the order. The whole list is
 saved at once; with no brands the strip stays hidden. Up to 40.
@@ -265,6 +317,7 @@ Layers, from the outside in:
 | **Session cookie the page's code cannot read** (HttpOnly), only sent from our own site (SameSite=Strict), tied to your browser | Stealing a login through the page, or from another website |
 | **Secret request token (CSRF) + same-site check + JSON only** | Another website tricking your browser into clicking things as you |
 | **Strict page policy (CSP)**: only our own script, no inline script, nothing from other sites; cannot be put in a frame | Injected or pasted scripts, clickjacking |
+| **The gallery preview lives in its own sandboxed page** (`/pv`), never inside the admin | A hostile gallery site cannot touch the admin, and the admin's own policy stays "no other websites" |
 | **Pages are built with plain text only**: whatever you type, even `<script>`, is shown as text, never run | Someone typing code into a project title |
 | **Every value is checked on the server** (right type, length, link must be https, Drive IDs cleaned); database queries only get checked plain values | Database injection |
 | **Roles checked on the server**, last owner protected | A hand-made request pretending to be an owner |
@@ -294,7 +347,7 @@ Open the file, edit, commit, push. Vercel rebuilds by itself.
 * **Sizes, weights, colours, roundness, brightness:** `src/styles/01-tweaks.css`. Every line says what it does.
 * **The little mark before "Latest" / "Cam A":** `marker` in `site.js` (`"none"` default, or `"line"`, `"plus"`, `"slash"`, `"bracket"`).
 * **Hero slideshow photos:** `slideshowPhotos` in `site.js`.
-* **Featured films strip and Brands strip, look and speed:** `films` and `brands` in `site.js` (roll speed, how many films on Home, mono or full-colour logos, which pages show the logo strip).
+* **Featured films strip and Brands strip, look and speed:** `films` and `brands` in `site.js` (roll speed, how many films on Home, `rollFrom` = from how many films it rolls instead of sliding, `rollOnPhone`, mono or full-colour logos, which pages show the logo strip).
   The films and brands themselves live in the admin. The lists in `projects.js` (`FILMS`) and `site.js` (`brands.items`) are only the
   fallback for a site **without** a database; once the database is on, the admin's lists win and those two are ignored.
 * **Projects:** do **not** edit `src/content/projects.js` once the database is on. It is only used as the starting import

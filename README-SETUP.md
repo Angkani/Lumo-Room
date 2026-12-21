@@ -241,6 +241,13 @@ Open the live site in a normal window and a private window. Tick each one.
     Save & publish. On the live album page the film is the first thing under the title; click it: it plays full screen.
     Then add a film in the **Films** menu (no project) and a brand in **Brands**, publish, and check Home: "Featured films"
     (after Recently delivered) and the logo strip above the footer.
+9c. ☐ **Projects page (v2.1):** open **Projects**, click a project that has a "Link to the full gallery": the real gallery website shows on the
+    right and the editor does **not** open. Try the **⋯** menu (highlight, archive, restore). If the preview stays blank the gallery site refuses
+    to be framed: use **Open gallery**. *(Narrow window or phone: a click opens the editor, there is no preview.)*
+9d. ☐ **Photos (v2.1):** in a project, tick two photos (the circle), drag one to a new place: both move. Click a photo, choose **Square**,
+    **Apply crop**, **Save**, publish: the album shows the photo cropped. *(Cropping uses the `sharp` package, installed automatically by
+    `npm install` on Vercel. If it were ever missing, the website simply shows the uncropped photo.)*
+9e. ☐ **Brands (v2.1):** add a brand and paste a web **Copy image address** link as its logo: a preview appears. Save.
 10. ☐ **Check the public site still hides things:** press F12 on the home page, Ctrl+Shift+F, search for
     `mongodb`, `ADMIN_SECRET`, a Drive ID: **no results**.
 11. ☐ Delete `SETUP_TOKEN` from Vercel and redeploy (section 6.6).
@@ -285,4 +292,5 @@ extra-strict cookie, so the admin falls back to a normal secure-flag-free cookie
   time can be **paused** by Atlas (it emails you first; **Resume** is one click, nothing is lost).
 * Free Atlas clusters are not meant for production-grade backups. Use **Atlas > Browse Collections > Export Collection**
   now and then to save a copy of `projects`.
-* Photos cost nothing here: they stay in Google Drive.
+* Photos cost nothing here: they stay in Google Drive. A **cropped** photo is cut out by the picture handler the first time it is
+  requested and then kept by Vercel's cache for a month, so it costs one short function run per cropped photo and size, not per visit.

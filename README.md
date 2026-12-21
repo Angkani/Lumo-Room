@@ -22,19 +22,19 @@ src/
                   projects.js (starting import / fallback only. Use /admin for projects)
   styles/         01-tweaks.css = EASY TWEAKS (sizes, weights, colours, camera feel); the rest is design
   engine/         the code that runs the public site (13 small files)
-  admin/          the admin page (sign-in, projects, team, activity)
+  admin/          the admin page (sign-in, projects, films, brands, team, activity) + pv.* (the sandboxed gallery/logo preview frame, served at /pv)
   scripts/boot.js theme + fonts start-up
   index.html      the public page template
 static/           copied as-is: icons/, 404.html, favicon, fonts
 api/
   admin.js        the ADMIN door (POST /api/admin). Everything goes through its checks
   cron.js         optional daily check that refreshes the Recent bar
-  m.js            the PICTURE handler (/m/<code> -> the real picture from Drive)
+  m.js            the PICTURE handler (/m/<code> -> the real picture from Drive; cuts out a crop with `sharp` when the code carries one)
   inquiry.js      the INQUIRY handler (Inquire form -> your Google Form)
   _lib/           shared code (passwords, 2-step, sessions, validation, database, catalog rules)
 build.mjs         builds dist/: minify, scramble Drive IDs, read projects from Atlas, build /admin, leak check
 dev-server.mjs    `npm run dev`: runs the site + handlers on your computer
-vercel.json       headers (strict policy for /admin), caching, routes, the daily check
+vercel.json       headers (strict policy for /admin, a separate small one for /pv), caching, routes, the daily check
 ```
 
 ## Quick start on your own computer (optional)
