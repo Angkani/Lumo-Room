@@ -1,6 +1,7 @@
 // The catalog rules in one place. The admin and the build both use this, so what you see in the admin is what gets published.
 import { randomHex } from "./crypto.js";
-import { validateProject, Bad } from "./validate.js";
+import { validateProject, Bad, MAX_VIDEOS } from "./validate.js";
+import { cropOk, cropText } from "./token.js";
 
 export const DEFAULTS = { recentDays: 60, recentMax: 6 };
 
@@ -25,6 +26,14 @@ export function computeRecent(list, settings, now = Date.now()) {
   return picked.sort(newest).map((p) => p.slug);
 }
 
+// a cropped photo is handed to the build as "<id>@x,y,w,h"; the build turns that into one scrambled code that also carries the crop
+function withCrops(photos, crops) {
+  if (!Array.isArray(crops) || !crops.length) return photos;
+  const by = new Map();
+  for (const c of crops) { const a = c && [c.x, c.y, c.w, c.h]; if (c && typeof c.id === "string" && cropOk(a)) by.set(c.id, a); }
+  return photos.map((id) => (by.has(id) ? id + "@" + cropText(by.get(id)) : id));
+}
+
 // database record -> the shape the website engine reads
 export function toEngine(p, isRecent) {
   const photos = Array.isArray(p.photos) ? p.photos.slice() : [];
@@ -32,10 +41,10 @@ export function toEngine(p, isRecent) {
   const out = {
     id: p.slug, title: p.title, cat: p.category, date: p.date,
     tags: p.tags || [], blurb: p.blurb || "", url: p.galleryUrl || "",
-    photos, recent: !!isRecent, badge: p.badge || (p.highlight ? "Highlights" : ""),
+    photos: withCrops(photos, p.crops), recent: !!isRecent, badge: p.badge || (p.highlight ? "Highlights" : ""),
   };
   // films: only present when the project has one, so a project without a film is exactly what it was before
-  const vids = (Array.isArray(p.videos) ? p.videos : []).filter((v) => v && v.id).slice(0, 2);
+  const vids = (Array.isArray(p.videos) ? p.videos : []).filter((v) => v && v.id).slice(0, MAX_VIDEOS);
   if (vids.length) out.videos = vids.map((v) => ({ video: v.id, title: v.title || "", thumb: v.thumb || "", feature: v.feature !== false }));
   return out;
 }
