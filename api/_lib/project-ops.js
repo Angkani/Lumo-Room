@@ -13,14 +13,21 @@ export const tokenFor = (id) => {
   return s ? sealId(id, s) : "";
 };
 
+// the crop of the photo used as the thumbnail (cover, else the first photo), so the list shows it the way the site will
+function thumbCrop(p) {
+  const id = p.cover || (p.photos || [])[0] || "";
+  const c = id && (p.crops || []).find((x) => x && x.id === id);
+  return c ? { x: c.x, y: c.y, w: c.w, h: c.h } : null;
+}
+
 function view(p, full = false) {
   const base = {
     id: p._id, slug: p.slug, title: p.title, client: p.client || "", category: p.category, date: p.date, status: p.status,
     recent: p.recent || "auto", highlight: !!p.highlight, badge: p.badge || "", cover: p.cover || "", photoCount: (p.photos || []).length,
-    thumb: tokenFor(p.cover || (p.photos || [])[0] || ""), videoCount: (p.videos || []).length, updatedAt: iso(p.updatedAt), updatedBy: (p.updatedBy && p.updatedBy.name) || "",
+    thumb: tokenFor(p.cover || (p.photos || [])[0] || ""), thumbCrop: thumbCrop(p), videoCount: (p.videos || []).length, galleryUrl: p.galleryUrl || "", updatedAt: iso(p.updatedAt), updatedBy: (p.updatedBy && p.updatedBy.name) || "",
   };
   if (!full) return base;
-  return { ...base, tags: p.tags || [], blurb: p.blurb || "", galleryUrl: p.galleryUrl || "", photos: (p.photos || []).map((id) => ({ id, tok: tokenFor(id) })),
+  return { ...base, tags: p.tags || [], blurb: p.blurb || "", photos: (p.photos || []).map((id) => ({ id, tok: tokenFor(id) })), crops: (p.crops || []).map((c) => ({ id: c.id, x: c.x, y: c.y, w: c.w, h: c.h })),
     videos: (p.videos || []).map((v) => ({ id: v.id, tok: tokenFor(v.id), title: v.title || "", thumb: v.thumb || "", thumbTok: v.thumb ? tokenFor(v.thumb) : "", feature: v.feature !== false })), createdAt: iso(p.createdAt), createdBy: (p.createdBy && p.createdBy.name) || "" };
 }
 
@@ -87,6 +94,20 @@ export async function opProjectsSetStatus(ctx, b) {
   await touch(db);
   await audit(db, ctx, "project.status", old.title, { id, status });
   return { project: view({ ...old, status, updatedAt: now, updatedBy: who(user) }) };
+}
+
+// the star in the list: show or hide the "highlight" mark without opening the project
+export async function opProjectsSetHighlight(ctx, b) {
+  const { db, user } = ctx;
+  const id = recordId(b.id);
+  if (typeof b.highlight !== "boolean") throw new Bad("Say whether the project is a highlight (true or false).", "highlight");
+  const old = await db.collection("projects").findOne({ _id: id });
+  if (!old) throw new Fail(404, "not_found", "That project was not found.");
+  const now = new Date();
+  await db.collection("projects").updateOne({ _id: id }, { $set: { highlight: b.highlight, updatedAt: now, updatedBy: who(user) } });
+  await touch(db);
+  await audit(db, ctx, "project.highlight", old.title, { id, highlight: b.highlight });
+  return { project: view({ ...old, highlight: b.highlight, updatedAt: now, updatedBy: who(user) }) };
 }
 
 // owners only. Editors use "Archive", which hides the project but keeps it.
