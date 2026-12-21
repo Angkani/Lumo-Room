@@ -1,7 +1,7 @@
 // Films that belong to no project, and the brands strip. (Films inside a project are edited with the project.)
 import { randomHex } from "./crypto.js";
 import { audit } from "./guard.js";
-import { Fail, Bad, validateFilm, validateBrands, recordId, oneOf, FILM_STATUSES } from "./validate.js";
+import { Fail, Bad, validateFilm, validateBrands, recordId, oneOf, oneDriveId, FILM_STATUSES } from "./validate.js";
 import { tokenFor, iso, who, touch } from "./project-ops.js";
 
 function view(f) {
@@ -11,9 +11,39 @@ function view(f) {
   };
 }
 
+// Every film the website can show: the ones that belong to no project (editable here) and the ones inside projects
+// (edited with the project, but listed here so this page matches what the website shows).
 export async function opFilmsList(ctx) {
   const list = await ctx.db.collection("films").find({}).sort({ createdAt: -1 }).limit(500).toArray();
-  return { films: list.map(view) };
+  const projects = await ctx.db.collection("projects").find({}).sort({ date: -1 }).limit(1000).toArray();
+  const fromProjects = [];
+  for (const p of projects) {
+    const vs = p.videos || [];
+    vs.forEach((v, i) => fromProjects.push({
+      projectId: p._id, projectTitle: p.title, projectStatus: p.status, projectDate: p.date, index: i, count: vs.length,
+      id: v.id, tok: tokenFor(v.id), title: v.title || "", thumb: v.thumb || "", thumbTok: v.thumb ? tokenFor(v.thumb) : "", feature: v.feature !== false,
+    }));
+  }
+  return { films: list.map(view), fromProjects };
+}
+
+// switch one project film on or off for the Featured films strip and page (it stays on its project page either way)
+export async function opProjectFilmFeature(ctx, b) {
+  const { db, user } = ctx;
+  const id = recordId(b.id);
+  const video = oneDriveId(b.video, { field: "video", label: "Film", required: true });
+  if (typeof b.feature !== "boolean") throw new Bad("Say whether the film should be featured (true or false).", "feature");
+  const old = await db.collection("projects").findOne({ _id: id });
+  if (!old) throw new Fail(404, "not_found", "That project was not found. It may have been deleted.");
+  const vs = (old.videos || []).map((v) => ({ ...v }));
+  const i = vs.findIndex((v) => v.id === video);
+  if (i < 0) throw new Fail(404, "not_found", "That film is no longer in the project. Reload the page.");
+  vs[i].feature = b.feature;
+  const now = new Date();
+  await db.collection("projects").updateOne({ _id: id }, { $set: { videos: vs, updatedAt: now, updatedBy: who(user) } });
+  await touch(db);
+  await audit(db, ctx, "film.feature", `${vs[i].title || old.title}${b.feature ? "" : " (off)"}`, { id, feature: b.feature });
+  return { feature: b.feature };
 }
 
 export async function opFilmsSave(ctx, b) {
@@ -63,7 +93,9 @@ export async function opFilmsDelete(ctx, b) {
 }
 
 // ---- brands: one list for the whole site, saved all at once
-const brandView = (b) => ({ name: b.name || "", logo: b.logo || "", tok: b.logo ? tokenFor(b.logo) : "", logoDark: b.logoDark || "", tokDark: b.logoDark ? tokenFor(b.logoDark) : "", url: b.url || "" });
+const isWeb = (v) => /^https:\/\//i.test(v || "");
+// a logo is a Drive file (shown through its code) or a web address (shown by the preview frame, so the admin page itself never loads other websites' pictures)
+const brandView = (b) => ({ name: b.name || "", logo: b.logo || "", tok: b.logo && !isWeb(b.logo) ? tokenFor(b.logo) : "", logoDark: b.logoDark || "", tokDark: b.logoDark && !isWeb(b.logoDark) ? tokenFor(b.logoDark) : "", url: b.url || "" });
 
 export async function opBrandsGet(ctx) {
   const s = (await ctx.db.collection("settings").findOne({ _id: "site" })) || {};
