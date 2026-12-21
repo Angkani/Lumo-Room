@@ -99,8 +99,8 @@ function showFieldErrors(form, fields) {
   return !!first;
 }
 
-function dialog(build) {
-  var dlg = h("dialog", { class: "dlg" });
+function dialog(build, cls) {
+  var dlg = h("dialog", { class: "dlg" + (cls ? " " + cls : "") });
   var close = function (v) { dlg.close(); if (dlg.parentNode) dlg.parentNode.removeChild(dlg); dlg._done && dlg._done(v); };
   dlg.appendChild(build(close));
   dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(false); });
