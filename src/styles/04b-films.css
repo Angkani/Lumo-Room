@@ -32,6 +32,14 @@
 .avd.on::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--gold-hi);transform-origin:left center;animation:avfill .95s var(--ease) both}
 @keyframes avfill{from{transform:scaleX(.16)}to{transform:scaleX(1)}}
 .avd:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+/* many films: a small counter with two arrows instead of a long row of dots */
+.avsw.cnt{gap:0.625rem;padding:0.375rem 0.5rem}
+.avn{display:grid;place-items:center;width:1.625rem;height:1.625rem;padding:0;border:0;border-radius:62.4375rem;background:none;color:rgba(244,241,233,.78);cursor:pointer;transition:color .3s var(--ease),background-color .3s var(--ease)}
+.avn svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.avn:hover{color:#fff;background:rgba(244,241,233,.14)}
+.avn:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+.avct{min-width:3.75rem;text-align:center;font-size:0.75rem;letter-spacing:.08em;color:rgba(244,241,233,.62)}
+.avct b{font-weight:500;color:#F4F1E9}
 @media (max-width:700px){
   .avid{aspect-ratio:4/3;min-height:0}
   .avcap{right:1.25rem;bottom:3.75rem}
@@ -69,6 +77,19 @@
 .fmgs{display:flex;flex:none}
 .fmg{display:flex;align-items:flex-start;flex:none;gap:clamp(1rem,2vw,1.75rem);padding-right:clamp(1rem,2vw,1.75rem)}
 .fmc{flex:none;width:clamp(16rem,25vw,26rem)}
+/* few films: a quiet row you slide. Same left edge as the page, no fade, no roll. */
+.fmtools{display:flex;align-items:center;gap:clamp(1rem,2vw,1.75rem)}
+.fmnav{display:flex;gap:0.5rem}
+.fmn{display:grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border:1px solid var(--line);border-radius:62.4375rem;background:none;color:var(--fg);cursor:pointer;transition:border-color .3s var(--ease),opacity .3s var(--ease),background-color .3s var(--ease)}
+.fmn svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fmn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.fmn:disabled{opacity:.3;cursor:default}
+.fmn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fmband.slide .fmview{--g:1.25rem;--fm-pad:calc(max(0px,(100% - var(--page-max)) / 2) + max(var(--g),env(safe-area-inset-left,0px)));overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-left:var(--fm-pad);padding-left:var(--fm-pad);scrollbar-width:none;-webkit-mask-image:none;mask-image:none}
+@media (min-width:701px){.fmband.slide .fmview{--g:var(--page-side-space)}}
+.fmband.slide .fmview::-webkit-scrollbar{display:none}
+.fmband.slide .fmtick{animation:none;width:max-content}
+.fmband.slide .fmc{scroll-snap-align:start}
 
 /* ===== the player ===== */
 .vp{position:fixed;inset:0;z-index:190;display:flex;flex-direction:column;background:#0A0905;color:#F4F1E9;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
