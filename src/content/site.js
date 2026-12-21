@@ -116,8 +116,10 @@ var CONFIG = {
      Written by hand? Put videos on a project in src/content/projects.js, and extra films in the FILMS list there.
      show  = true or false, turns the Home strip off (the Films page and the player stay)
      speed = how fast the strip rolls (pixels per second, 20 slow, 60 fast)
-     max   = most films on the Home strip (0 = all of them) */
-  films: { show: true, speed: 40, max: 0 },
+     max   = most films on the Home strip (0 = all of them)
+     rollFrom   = from this many films the strip rolls by itself (default 5). With fewer it is a quiet row with arrow buttons you slide.
+     rollOnPhone = true: on a phone it always rolls, even with 2 or 3 films.  false: phones get the slider too. */
+  films: { show: true, speed: 40, max: 0, rollFrom: 5, rollOnPhone: true },
 
   /* BRANDS STRIP: a slow rolling line of logos just above the footer.
      With the admin on, edit it there (page "Brands"). Without it, list them here:
