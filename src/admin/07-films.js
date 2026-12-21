@@ -46,61 +46,93 @@ function thumbChooser(o) {
   return {
     el: h("div", { class: "tchoose" }, h("div", { class: "tleft" }, seg, pane), h("div", { class: "tright" }, result, h("small", { class: "hint", text: "How the thumbnail will look" }))),
     get: function () { return mode === "auto" ? "" : mode === "drive" ? drivePhoto.get() : (thumb ? thumb.id : ""); },
+    tok: function () { return mode !== "auto" && thumb && thumb.tok ? thumb.tok : ""; },
     refresh: show,
   };
 }
 
 /* ---------------------------------------------------------------- the Films card of the project form */
+var MAX_FILMS = 30;
 function filmsEditor(F, dirty, titleOf) {
   var items = [];
   var list = h("div", { class: "flist" });
-  var addBtn = h("button", { class: "btn", type: "button", text: "+ Add a film", onclick: function () { if (items.length < 2) { items.push(makeItem({})); paint(); dirty(); var last = items[items.length - 1]; last.video.input.focus(); } } });
+  var addBtn = h("button", { class: "btn", type: "button", text: "+ Add a film", onclick: function () {
+    if (items.length >= MAX_FILMS) return;
+    items.forEach(function (x) { x.shut = true; });
+    var it = makeItem({}); it.shut = false; items.push(it); paint(); dirty(); it.video.input.focus();
+  } });
+  var count = h("small", { class: "hint" });
   var err = h("div", { class: "field", "data-field": "videos" }, h("small", { class: "ferr", role: "alert" }));
 
   function makeItem(v) {
-    var it = { feature: v.feature !== false };
+    var it = { feature: v.feature !== false, shut: false };
     it.video = drivePick({ label: "Film link", kind: "video", value: v.id ? { id: v.id, tok: v.tok } : null, placeholder: "Paste the Google Drive link of the film",
-      onChange: function (c, typing) { dirty(); if (!typing) it.thumb.refresh(); } });
+      onChange: function (c, typing) { dirty(); if (!typing) { it.thumb.refresh(); mini(); } } });
     it.title = h("input", { type: "text", maxlength: "80", value: v.title || "", "aria-label": "Film name" });
-    it.title.addEventListener("input", dirty);
-    it.thumb = thumbChooser({ F: F, thumb: v.thumb ? { id: v.thumb, tok: v.thumbTok } : null, videoTok: function () { var c = it.video.cur(); return c ? c.tok : ""; }, onChange: dirty });
+    it.title.addEventListener("input", function () { dirty(); mini(); });
+    it.thumb = thumbChooser({ F: F, thumb: v.thumb ? { id: v.thumb, tok: v.thumbTok } : null, videoTok: function () { var c = it.video.cur(); return c ? c.tok : ""; }, onChange: function () { dirty(); mini(); } });
     it.fe = h("input", { type: "checkbox", checked: it.feature });
-    it.fe.addEventListener("change", function () { it.feature = it.fe.checked; dirty(); });
+    it.fe.addEventListener("change", function () { it.feature = it.fe.checked; dirty(); mini(); });
     it.head = h("b", { class: "fh" });
-    it.up = h("button", { class: "btn sm", type: "button", text: "Make this the first film", onclick: function () { var i = items.indexOf(it); if (i > 0) { items.splice(i, 1); items.splice(i - 1, 0, it); paint(); dirty(); } } });
-    it.rm = h("button", { class: "btn sm danger", type: "button", text: "Remove film", onclick: function () {
+    it.mimg = h("img", { alt: "", draggable: "false" });
+    it.mname = h("span", { class: "fmname" });
+    it.mflag = h("span", { class: "fmf" });
+    it.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move this film earlier", text: "↑", onclick: function () { var i = items.indexOf(it); if (i > 0) { items.splice(i, 1); items.splice(i - 1, 0, it); paint(); dirty(); } } });
+    it.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move this film later", text: "↓", onclick: function () { var i = items.indexOf(it); if (i < items.length - 1) { items.splice(i, 1); items.splice(i + 1, 0, it); paint(); dirty(); } } });
+    it.tog = h("button", { class: "btn sm", type: "button", onclick: function () { it.shut = !it.shut; paint(); } });
+    it.rm = h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: function () {
       confirmBox({ title: "Remove this film from the project?", body: "The file stays in Google Drive. It just stops showing on the website after you save and publish.", ok: "Remove", danger: true }).then(function (y) {
         if (y) { items.splice(items.indexOf(it), 1); paint(); dirty(); }
       });
     } });
-    it.el = h("div", { class: "fitem" },
-      h("div", { class: "fhead" }, it.head, h("span", { class: "grow" }), it.up, it.rm),
+    it.body = h("div", { class: "fbody" },
       h("div", { class: "field" }, h("span", { class: "lbl", text: "Film (from Google Drive)" }), it.video.el),
       h("div", { class: "field" }, h("label", {}, h("span", { class: "lbl", text: "Name (optional)" }), it.title), h("small", { class: "hint", text: "Shown on the player. Leave empty to use the project's name." })),
       h("div", { class: "field" }, h("span", { class: "lbl", text: "Thumbnail" }), it.thumb.el),
       h("label", { class: "check" }, it.fe, h("span", {}, h("b", { text: "Show on Featured films" }), h("small", { text: "On by default. Untick to keep this film only on the project page." }))));
+    it.el = h("div", { class: "fitem" },
+      h("div", { class: "fhead" }, h("span", { class: "fmini" }, it.mimg), h("span", { class: "fmt" }, it.head, it.mname), it.mflag, h("span", { class: "grow" }), it.up, it.down, it.tog, it.rm),
+      it.body);
+    it.mini = mini;
+    function mini() {
+      var c = it.video.cur(), t = it.thumb.tok && it.thumb.tok();
+      var tok = t || (c ? c.tok : "");
+      if (tok) { it.mimg.hidden = false; it.mimg.src = previewSrc(tok, 120); } else { it.mimg.hidden = true; it.mimg.removeAttribute("src"); }
+      it.mname.textContent = it.title.value.trim() || (c ? "Untitled film" : "No film link yet");
+      it.mflag.textContent = it.feature ? "" : "Not on Featured films";
+    }
+    mini();
     return it;
   }
+  function mini(it) { it.mini(); }
 
   function paint() {
     clear(list);
     items.forEach(function (it, i) {
-      it.head.textContent = items.length > 1 ? "Film " + (i + 1) + (i === 0 ? " · plays first" : "") : "Film";
-      it.up.hidden = i === 0;
+      it.head.textContent = "Film " + (i + 1) + " of " + items.length + (i === 0 ? " · plays first" : "");
+      it.up.disabled = i === 0; it.down.disabled = i === items.length - 1;
+      it.up.hidden = it.down.hidden = items.length < 2;
       it.title.placeholder = (titleOf() || "Project name") + (items.length > 1 ? " · Film " + (i + 1) : "");
+      it.el.classList.toggle("shut", it.shut);
+      it.tog.textContent = it.shut ? "Edit" : "Close";
+      it.tog.setAttribute("aria-expanded", it.shut ? "false" : "true");
+      mini(it);
       list.appendChild(it.el);
     });
     if (!items.length) list.appendChild(h("div", { class: "pempty", text: "No film yet. This project page stays photos only until you add one." }));
-    addBtn.hidden = items.length >= 2;
+    addBtn.disabled = items.length >= MAX_FILMS;
+    count.textContent = items.length ? items.length + (items.length === 1 ? " film" : " films") + " in this project." : "";
   }
 
-  (F.initialVideos || []).slice(0, 2).forEach(function (v) { items.push(makeItem(v)); });
+  (F.initialVideos || []).slice(0, MAX_FILMS).forEach(function (v) { items.push(makeItem(v)); });
+  // with many films the card would be a mile long: start with only the first one open
+  if (items.length > 2) items.forEach(function (it, i) { it.shut = i > 0; });
   paint();
 
   return {
     el: h("div", { class: "films" },
-      h("p", { class: "hint", text: "The film shows first on the project page, right under the title, nearly full width. Add a second one and a small switcher appears inside the picture. " + FILM_TIPS }),
-      list, h("div", { class: "row" }, addBtn, h("small", { class: "hint", text: "Up to 2 per project." })), err),
+      h("p", { class: "hint", text: "The first film shows right under the title on the project page, nearly full width. Add as many as you need: with more than one, a small switcher appears inside the picture. " + FILM_TIPS }),
+      list, h("div", { class: "row" }, addBtn, count), err),
     collect: function () {
       var out = [];
       items.forEach(function (it) {
@@ -115,44 +147,69 @@ function filmsEditor(F, dirty, titleOf) {
 }
 
 /* ---------------------------------------------------------------- films without a project */
-var FLM = { items: [], loaded: false };
+var FLM = { items: [], proj: [], loaded: false };
 
 function viewFilmList(host) {
-  var list = h("div", { class: "plist" });
-  var tabs = h("div", { class: "tabs", role: "tablist" });
-  var st = "all";
+  var main = h("div", {});
+  function sw(on, label, fn) {
+    var b = h("button", { class: "sw" + (on ? " on" : ""), type: "button", role: "switch", "aria-checked": on ? "true" : "false", "aria-label": label, onclick: function () { fn(b); } }, h("i", {}));
+    return b;
+  }
+  function thumbCell(f) {
+    var tok = f.thumbTok || f.tok;
+    return h("span", { class: "pthumb" }, tok ? h("img", { src: previewSrc(tok, 200), alt: "", loading: "lazy", onerror: function (e) { e.target.classList.add("bad"); } }) : h("span", { class: "noimg", text: "No preview" }));
+  }
   function paint() {
-    clear(tabs);
-    [["all", "All"], ["published", "Shown"], ["draft", "Hidden (draft)"]].forEach(function (t) {
-      var n = FLM.items.filter(function (f) { return t[0] === "all" || f.status === t[0]; }).length;
-      tabs.appendChild(h("button", { class: "tab" + (st === t[0] ? " on" : ""), type: "button", role: "tab", "aria-selected": st === t[0] ? "true" : "false", text: t[1] + " " + n, onclick: function () { st = t[0]; paint(); } }));
-    });
-    clear(list);
-    var rows = FLM.items.filter(function (f) { return st === "all" || f.status === st; });
-    if (!rows.length) {
-      list.appendChild(h("div", { class: "empty" }, h("p", { text: FLM.items.length ? "Nothing here." : "No extra films yet. Films inside a project already appear on Featured films by themselves." }),
-        FLM.items.length ? null : h("a", { class: "btn primary", href: "#/films/new", text: "Add a film" })));
-      return;
-    }
-    rows.forEach(function (f) {
-      list.appendChild(h("a", { class: "prow frow", href: "#/films/" + f.id },
-        h("span", { class: "pthumb" }, (f.thumbTok || f.tok) ? h("img", { src: previewSrc(f.thumbTok || f.tok, 200), alt: "", loading: "lazy", onerror: function (e) { e.target.classList.add("bad"); } }) : h("span", { class: "noimg", text: "No preview" })),
+    clear(main);
+    var own = FLM.items, pf = FLM.proj;
+    var onSite = own.filter(function (f) { return f.status === "published"; }).length + pf.filter(function (f) { return f.feature && f.projectStatus === "published"; }).length;
+    main.appendChild(h("p", { class: "sub", text: onSite + (onSite === 1 ? " film is" : " films are") + " on Featured films right now (after the next publish)." }));
+
+    // 1) films that belong to no project
+    main.appendChild(h("h2", { class: "sech", text: "Not part of a project" }));
+    var l1 = h("div", { class: "plist" });
+    if (!own.length) l1.appendChild(h("div", { class: "empty" }, h("p", { text: "None yet. Use this for a showreel, a brand film or behind the scenes." }), h("a", { class: "btn primary", href: "#/films/new", text: "Add a film" })));
+    own.forEach(function (f) {
+      l1.appendChild(h("a", { class: "prow frow", href: "#/films/" + f.id },
+        thumbCell(f),
         h("span", { class: "pmain" }, h("b", { text: f.title }), h("small", { text: [f.label, f.date ? fmtDate(f.date) : ""].filter(Boolean).join("  ·  ") })),
         h("span", { class: "pflags" }, chip(f.status === "published" ? "Shown" : "Hidden", f.status === "published" ? "published" : "draft")),
         h("span", { class: "pmeta", text: "" }),
         h("span", { class: "pmeta", text: (f.updatedBy ? f.updatedBy + ", " : "") + ago(f.updatedAt) })));
     });
+    main.appendChild(l1);
+
+    // 2) films inside projects: edited with the project, switched on or off here
+    main.appendChild(h("h2", { class: "sech", text: "From projects" }));
+    main.appendChild(h("p", { class: "hint", text: "These are added automatically when you put a film in a project. Use the switch to keep one off Featured films (it stays on its project page). To change the file, name or thumbnail, open the project." }));
+    var l2 = h("div", { class: "plist" });
+    if (!pf.length) l2.appendChild(h("div", { class: "empty" }, h("p", { text: "No project has a film yet. Open a project and add one in its Films card." })));
+    pf.forEach(function (f) {
+      var live = f.projectStatus === "published";
+      var name = f.title || (f.count > 1 ? f.projectTitle + " · Film " + (f.index + 1) : f.projectTitle);
+      l2.appendChild(h("div", { class: "prow frow pf" + (f.feature ? "" : " off") },
+        thumbCell(f),
+        h("span", { class: "pmain" }, h("b", { text: name }), h("small", {}, "From ", h("a", { href: "#/projects/" + f.projectId, text: f.projectTitle }), " · film " + (f.index + 1) + " of " + f.count)),
+        h("span", { class: "pflags" }, live ? null : chip(f.projectStatus === "archived" ? "Project archived" : "Project is a draft", "draft")),
+        h("span", { class: "pmeta", text: live ? "" : "Not on the site yet" }),
+        h("span", { class: "pmeta swc" }, h("span", { text: f.feature ? "Featured" : "Off" }), sw(f.feature, "Show “" + name + "” on Featured films", function (b) {
+          var next = !f.feature; b.disabled = true;
+          api("films.feature", { id: f.projectId, video: f.id, feature: next }).then(function (j) {
+            if (j.ok) { f.feature = next; toast(next ? "On Featured films. Publish to apply it." : "Off Featured films. Publish to apply it.", "ok"); refreshPublish(); PL.loaded = false; paint(); }
+            else { b.disabled = false; toast(j.message || "Could not change it.", "bad"); }
+          });
+        }))));
+    });
+    main.appendChild(l2);
   }
   host.appendChild(h("div", { class: "head" },
-    h("div", {}, h("h1", { text: "Films" }), h("p", { class: "sub", text: "Films that are not part of a project: a showreel, a brand video, a behind the scenes. Films inside a project show on Featured films automatically, so they are not listed here." })),
+    h("div", {}, h("h1", { text: "Films" }), h("p", { class: "sub", text: "Everything on the website's Featured films strip and Films page, in one place." })),
     h("a", { class: "btn primary", href: "#/films/new", text: "+ New film" })));
-  host.appendChild(h("div", { class: "toolbar" }, tabs));
-  host.appendChild(list);
-  host.appendChild(h("p", { class: "hint", text: "To hide a film that belongs to a project, open the project and untick “Show on Featured films”." }));
-  if (FLM.loaded) paint();
+  host.appendChild(main);
+  if (FLM.loaded) paint(); else main.appendChild(h("p", { class: "sub", text: "Loading…" }));
   api("films.list").then(function (j) {
-    if (!j.ok) { clear(list); list.appendChild(h("p", { class: "err", text: j.message || "Could not load films." })); return; }
-    FLM.items = j.films; FLM.loaded = true; paint();
+    if (!j.ok) { clear(main); main.appendChild(h("p", { class: "err", text: j.message || "Could not load films." })); return; }
+    FLM.items = j.films; FLM.proj = j.fromProjects || []; FLM.loaded = true; paint();
   });
 }
 
