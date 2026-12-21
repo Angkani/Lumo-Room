@@ -1,0 +1,7 @@
+/* the gallery preview frame: only a box that shows someone else's website */
+html,body{margin:0;height:100%;background:#F5F3EC;color:#6B675B;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;margin:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+html.pic,html.pic body{background:transparent}
+html.pic img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;object-fit:contain}
+html.pic .msg{font-size:12px;padding:8px}
