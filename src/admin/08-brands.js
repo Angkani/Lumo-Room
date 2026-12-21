@@ -26,8 +26,8 @@ function buildBrands(host, brands, base) {
     var r = {};
     r.name = h("input", { type: "text", maxlength: "60", value: b.name || "", placeholder: "Brand name", "aria-label": "Brand name" });
     r.name.addEventListener("input", dirty);
-    r.logo = drivePick({ label: "Logo", kind: "image", aspect: "logo", value: b.logo ? { id: b.logo, tok: b.tok } : null, placeholder: "Paste a Drive link", onChange: dirty });
-    r.dark = drivePick({ label: "Dark-mode logo", kind: "image", aspect: "logo", value: b.logoDark ? { id: b.logoDark, tok: b.tokDark } : null, placeholder: "Paste a Drive link of the light logo", onChange: dirty });
+    r.logo = drivePick({ label: "Logo", kind: "image", aspect: "logo", web: true, value: b.logo ? { id: b.logo, tok: b.tok } : null, placeholder: "Paste a Drive link or a web link of the logo", onChange: dirty });
+    r.dark = drivePick({ label: "Dark-mode logo", kind: "image", aspect: "logo", web: true, value: b.logoDark ? { id: b.logoDark, tok: b.tokDark } : null, placeholder: "Paste a Drive link or a web link of the light logo", onChange: dirty });
     r.url = h("input", { type: "text", maxlength: "500", value: b.url || "", placeholder: "https://…  (optional, makes the logo a link)", "aria-label": "Brand link" });
     r.url.addEventListener("input", dirty);
     r.num = h("span", { class: "bnum" });
@@ -106,7 +106,7 @@ function buildBrands(host, brands, base) {
   form.appendChild(h("div", { class: "row" }, addBtn, h("small", { class: "hint", text: "Up to 40." })));
   host.appendChild(h("div", { class: "head" }, h("div", {}, h("h1", { text: "Brands" }), h("p", { class: "sub", text: "The rolling logo strip above the footer: brands you worked with. Use the arrows to set the order." }))));
   host.appendChild(h("section", { class: "card" }, h("h3", { text: "Tips for logos" }),
-    h("p", { class: "hint", text: "Use a PNG with a transparent background, wide and simple (about 600 px across). Upload it to Google Drive and share it as “Anyone with the link: Viewer”. The website shows every logo in one soft colour so they sit together; only the one-colour shape matters." })));
+    h("p", { class: "hint", text: "Use a PNG with a transparent background, wide and simple (about 600 px across). Two ways to add it. From Google Drive: upload it and share it as “Anyone with the link: Viewer”, then paste the link. Or from the web: on any website right-click the logo, choose “Copy image address”, and paste that here. The website shows every logo in one soft colour so they sit together; only the one-colour shape matters." })));
   host.appendChild(form);
   host.appendChild(saveBar);
 }
