@@ -2,15 +2,28 @@
    Paste a link or an ID; the box checks it with the server and shows a picture so the team can see it is the right file.
    Built only with h() like everything else in this folder. */
 
-/* o: { label, kind: "video" | "image", value: {id, tok} | null, onChange(), placeholder, hint, aspect: "wide" | "logo" } */
+/* o: { label, kind: "video" | "image", value: {id, tok} | null, onChange(), placeholder, hint, aspect: "wide" | "logo", web: true }
+   With web: true (logos) the box also takes the web address of a picture ("Copy image address" on any website). Such a value is a full https:// address with no code. */
+var WEB_ADDR = /^((https?:)?\/\/|[\w-]+(\.[\w-]+)+(:\d+)?\/)/i;
+var GOOGLE_ADDR = /^(https?:)?(\/\/)?([\w-]+\.)*(drive\.google\.com|docs\.google\.com|googleusercontent\.com)(\/|$|\?)/i;
+// pasted text that is a picture on the web (not Drive) -> { url } ; text that cannot work -> { error } ; anything else -> null (Drive handles it)
+function webPicture(text) {
+  if (/^(data|blob|javascript|file):/i.test(text)) return { error: "That kind of address cannot be used. Right-click the picture on the website and choose “Copy image address” (it starts with https://)." };
+  if (GOOGLE_ADDR.test(text) || !WEB_ADDR.test(text)) return null;
+  var u = text.replace(/^\/\//, "https://").replace(/^http:\/\//i, "https://");
+  if (!/^https:\/\//i.test(u)) u = "https://" + u;
+  return { url: u };
+}
 function drivePick(o) {
   var kind = o.kind || "image";
+  var isWeb = function (c) { return !!c && /^https:\/\//i.test(c.id); };
   var cur = o.value && o.value.id ? { id: o.value.id, tok: o.value.tok || "" } : null;
   var input = h("input", { type: "text", maxlength: "600", autocomplete: "off", spellcheck: "false", placeholder: o.placeholder || "Paste a Google Drive link or ID", "aria-label": o.label });
   var note = h("small", { class: "hint", role: "status" });
   var img = h("img", { alt: "", loading: "lazy" });
   var empty = h("span", { class: "noimg", text: kind === "video" ? "No film yet" : "No picture yet" });
-  var box = h("div", { class: "dpv " + (o.aspect || "wide") + (kind === "video" ? " vid" : "") }, img, empty);
+  var frame = h("iframe", { class: "dpframe", title: "Picture from the web", tabindex: "-1", hidden: true });
+  var box = h("div", { class: "dpv " + (o.aspect || "wide") + (kind === "video" ? " vid" : "") }, img, frame, empty);
   var removeBtn = h("button", { class: "btn sm", type: "button", text: "Remove", onclick: function () { cur = null; input.value = ""; paint(); changed(); } });
   var root = h("div", { class: "dpick" }, box, h("div", { class: "dpb" }, input, h("div", { class: "row" }, removeBtn, note)));
 
@@ -24,10 +37,14 @@ function drivePick(o) {
 
   function paint() {
     box.classList.remove("bad");
-    var has = !!(cur && cur.tok);
-    img.hidden = !has; empty.hidden = has;
+    var web = isWeb(cur), has = !!(cur && cur.tok);
+    img.hidden = !has; frame.hidden = !web; empty.hidden = has || web;
     removeBtn.hidden = !cur;
     if (has) img.src = previewSrc(cur.tok, o.aspect === "logo" ? 320 : 640); else img.removeAttribute("src");
+    // a picture from the web is shown by the small preview page, so the admin page itself never loads other websites' pictures
+    if (web) frame.src = "/pv#img=" + encodeURIComponent(cur.id); else frame.removeAttribute("src");
+    if (web) { var host = ""; try { host = new URL(cur.id).hostname; } catch (e) {} note.textContent = "From the web (" + host + "). The website shows it straight from there, so if that site removes it, the logo disappears. For a lasting logo use Google Drive."; note.dataset.pv = "web"; }
+    else if (note.dataset.pv === "web") { note.textContent = ""; note.dataset.pv = ""; }
     input.placeholder = cur ? "Replace: paste a new link" : (o.placeholder || "Paste a Google Drive link or ID");
   }
   function changed() { if (o.onChange) o.onChange(cur); }
@@ -35,6 +52,11 @@ function drivePick(o) {
   function resolve() {
     var text = input.value.trim();
     if (!text) return;
+    if (o.web) {
+      var w = webPicture(text);
+      if (w && w.error) { note.textContent = w.error; note.dataset.pv = ""; return; }
+      if (w) { cur = { id: w.url, tok: "" }; input.value = ""; paint(); changed(); return; }
+    }
     note.textContent = "Checking the link…"; note.dataset.pv = "";
     api("photos.resolve", { text: text }).then(function (j) {
       if (input.value.trim() !== text) return; // they kept typing
