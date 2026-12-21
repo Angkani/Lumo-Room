@@ -61,7 +61,7 @@ var ACTIONS = {
   "password.changed": "Changed password", "password.fail": "Wrong current password", "denied": "Tried something not allowed for their role", "setup.badtoken": "Wrong setup token",
   "project.create": "Added project", "project.update": "Edited project", "project.status": "Changed project status", "project.delete": "Deleted project",
   "user.create": "Added teammate", "user.role": "Changed role", "user.disable": "Switched a person off", "user.enable": "Switched a person on", "user.resetpw": "Reset a password", "user.resetmfa": "Reset 2-step", "user.delete": "Removed a person",
-  "film.create": "Added film", "film.update": "Edited film", "film.status": "Changed film visibility", "film.delete": "Deleted film", "brands.save": "Saved the brands strip",
+  "project.highlight": "Changed a highlight", "film.feature": "Changed a film on Featured films", "film.create": "Added film", "film.update": "Edited film", "film.status": "Changed film visibility", "film.delete": "Deleted film", "brands.save": "Saved the brands strip",
   "settings.save": "Changed settings", "publish": "Published the site",
 };
 function viewActivity(host) {
