@@ -14,7 +14,7 @@ import { join } from "node:path";
 import vm from "node:vm";
 import { transform } from "esbuild";
 import { minify as minifyHtml } from "html-minifier-terser";
-import { sealId, driveId } from "./api/_lib/token.js";
+import { sealId, sealMedia, splitMedia, driveId } from "./api/_lib/token.js";
 import { buildEngine, engineSource } from "./api/_lib/catalog.js";
 
 const ROOT = new URL(".", import.meta.url).pathname;
@@ -98,7 +98,7 @@ const MEDIA_KEYS = new Set(["logo", "logoDark", "favicon", "heroPhoto", "groupPh
 const found = new Set();
 (function walk(node, key, parent) {
   if (typeof node === "string") {
-    if ((MEDIA_KEYS.has(key) || parent === "files") && driveId(node)) found.add(node);
+    if ((MEDIA_KEYS.has(key) || parent === "files") && splitMedia(node).id) found.add(node);
     return;
   }
   if (Array.isArray(node)) return node.forEach((n) => walk(n, key, parent));
@@ -109,10 +109,10 @@ const found = new Set();
 // when someone presses play. The film itself is not carried by the server (it streams from Drive), so the Drive link is visible to the browser at that moment.
 
 // ---- 2. scramble the picture IDs
-let protectedCount = 0, rawIds = new Set([...found].map(driveId));
+let protectedCount = 0, rawIds = new Set([...found].map((v) => splitMedia(v).id));
 if (SECRET) {
   for (const original of found) {
-    const token = sealId(driveId(original), SECRET);
+    const token = sealMedia(original, SECRET); // a photo with a crop ("<id>@x,y,w,h") gets a code that carries the crop
     let hits = 0;
     for (const [f, text] of contentText) {
       for (const q of ['"', "'"]) {
@@ -212,6 +212,12 @@ if (existsSync(join(adminDir, "index.html"))) {
     .replace(/<!-- build:js -->[\s\S]*?<!-- \/build:js -->/, `<script defer src="/${aj}"></script>`);
   page = await minifyHtml(page, { collapseWhitespace: true, conservativeCollapse: true, removeComments: true, removeAttributeQuotes: false, removeOptionalTags: false, keepClosingSlash: true, minifyCSS: false, minifyJS: false });
   adminFiles["admin/index.html"] = page; adminFiles[aj] = adminJs; adminFiles[ac] = adminCss;
+  // the gallery preview frame (/pv): a separate tiny page, because the admin page itself may never frame another website
+  if (existsSync(join(adminDir, "pv.html"))) {
+    adminFiles["pv.js"] = (await transform(read(join(adminDir, "pv.js")), { minify: true, target: "es2018", legalComments: "none", charset: "utf8", loader: "js" })).code;
+    adminFiles["pv.css"] = (await transform(read(join(adminDir, "pv.css")), { loader: "css", minify: true, legalComments: "none" })).code;
+    adminFiles["pv.html"] = await minifyHtml(read(join(adminDir, "pv.html")), { collapseWhitespace: true, conservativeCollapse: true, removeComments: true, removeAttributeQuotes: false, removeOptionalTags: false, keepClosingSlash: true });
+  }
   for (const [name, text] of Object.entries(adminFiles)) { mkdirSync(join(DIST, name, ".."), { recursive: true }); writeFileSync(join(DIST, name), text); }
 }
 
