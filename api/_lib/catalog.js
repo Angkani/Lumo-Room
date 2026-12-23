@@ -2,6 +2,7 @@
 import { randomHex } from "./crypto.js";
 import { validateProject, Bad, MAX_VIDEOS } from "./validate.js";
 import { cropOk, cropText } from "./token.js";
+import { seedCrew, seedGear } from "./site-data.js";
 
 export const DEFAULTS = { recentDays: 60, recentMax: 6 };
 
@@ -67,17 +68,20 @@ export function buildEngine(list, settings, now = Date.now(), films = []) {
     recentIds,
     films: (films || []).filter((f) => f && f.status !== "draft" && f.video).slice().sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).map(toFilm),
     brands: toBrands(settings && settings.brands),
+    // the big film at the top of the Films page: null = nobody chose yet (the hand-written site.js value stays), "" = automatic (newest), else that film's Drive file
+    topVideo: settings && settings.filmsTopAt ? settings.filmsTop || "" : null,
   };
 }
 
 // text that replaces src/content/projects.js during the build
-export function engineSource({ projects, recentIds, films = [], brands = [] }, galleryUrl = "") {
+export function engineSource({ projects, recentIds, films = [], brands = [], topVideo = null }, galleryUrl = "") {
   let out = "/* GENERATED at build time from the admin database. Edits here are not kept. */\n";
   out += "var PROJECTS = " + JSON.stringify(projects) + ";\n";
   out += "var GALLERY_URL = " + JSON.stringify(galleryUrl || "") + ";\n";
   out += "var FILMS = " + JSON.stringify(films) + ";\n";
   // the brand strip: the admin's list wins; with no brands saved there, the hand-written list in site.js stays
   if (brands.length) out += "if(typeof CONFIG!==\"undefined\")CONFIG.brands=Object.assign({},CONFIG.brands,{items:" + JSON.stringify(brands) + "});\n";
+  if (topVideo !== null && topVideo !== undefined) out += "if(typeof CONFIG!==\"undefined\")CONFIG.films=Object.assign({},CONFIG.films,{topVideo:" + JSON.stringify(String(topVideo)) + "});\n";
   // only fills the bar's list when src/content/site.js leaves ticker.ids empty (so a hand-written list still wins)
   out += "if(typeof CONFIG!==\"undefined\"&&CONFIG.ticker&&!(CONFIG.ticker.ids&&CONFIG.ticker.ids.length))CONFIG.ticker.ids=" + JSON.stringify(recentIds) + ";\n";
   return out;
@@ -107,7 +111,7 @@ export function seedDocs(staticProjects) {
 }
 
 // ---- used by build.mjs: published projects + films + settings; fills an empty database once from the static file
-export async function loadForBuild(db, staticProjects = []) {
+export async function loadForBuild(db, staticProjects = [], seed = {}) {
   const settings = (await db.collection("settings").findOne({ _id: "site" })) || {};
   if (!settings.seededAt && staticProjects.length && (await db.collection("projects").countDocuments({})) === 0) {
     for (const doc of seedDocs(staticProjects)) {
@@ -116,7 +120,25 @@ export async function loadForBuild(db, staticProjects = []) {
     await db.collection("settings").updateOne({ _id: "site" }, { $set: { seededAt: new Date(), changedAt: new Date() } }, { upsert: true });
     settings.seededAt = new Date();
   }
+  // the crew page and the rental gear: imported once from team.js / gear.js, after that the database is the truth
+  if (!settings.crew && !settings.crewSeededAt && seed.team && seed.team.length) {
+    try {
+      const crew = seedCrew(seed.team, seed.groupPhoto || "");
+      const now = new Date();
+      await db.collection("settings").updateOne({ _id: "site" }, { $set: { crew, crewAt: now, crewBy: { id: "seed", name: "Imported from team.js" }, crewSeededAt: now, changedAt: now } }, { upsert: true });
+      settings.crew = crew; settings.crewSeededAt = now;
+    } catch (e) { console.warn("[build] the crew page was not imported into the admin:", String(e && e.message).slice(0, 300)); }
+  }
+  if (!settings.gearSeededAt && seed.gear && seed.gear.length && (await db.collection("gear").countDocuments({})) === 0) {
+    try {
+      for (const doc of seedGear(seed.gear)) { try { await db.collection("gear").insertOne(doc); } catch (e) { if (!(e && e.code === 11000)) throw e; } }
+      const now = new Date();
+      await db.collection("settings").updateOne({ _id: "site" }, { $set: { gearSeededAt: now, changedAt: now } }, { upsert: true });
+      settings.gearSeededAt = now;
+    } catch (e) { console.warn("[build] the rental gear was not imported into the admin:", String(e && e.message).slice(0, 300)); }
+  }
   const projects = await db.collection("projects").find({ status: "published" }).limit(2000).toArray();
   const films = await db.collection("films").find({ status: "published" }).limit(500).toArray();
-  return { projects, settings, films };
+  const gear = settings.gearSeededAt || (await db.collection("gear").countDocuments({})) > 0 ? await db.collection("gear").find({}).limit(500).toArray() : null;
+  return { projects, settings, films, gear, crew: settings.crew || null };
 }

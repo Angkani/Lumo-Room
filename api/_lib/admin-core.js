@@ -12,6 +12,9 @@ import * as U from "./user-ops.js";
 import * as P from "./project-ops.js";
 import * as S from "./site-ops.js";
 import * as F from "./film-ops.js";
+import * as K from "./crew-ops.js";
+import * as R from "./rental-ops.js";
+import * as H from "./shot-ops.js";
 
 // who may call what:  none = anyone | any = any session | change/mfa/enroll = that exact step | ok = fully signed in | owner = fully signed in + owner
 const OPS = {
@@ -31,11 +34,21 @@ const OPS = {
   "projects.setHighlight": ["ok", P.opProjectsSetHighlight],
   "projects.delete": ["owner", P.opProjectsDelete],
   "photos.resolve": ["ok", P.opPhotosResolve],
+  "projects.shot": ["ok", H.opProjectsShot],
   "films.list": ["ok", F.opFilmsList],
   "films.save": ["ok", F.opFilmsSave],
   "films.setStatus": ["ok", F.opFilmsSetStatus],
   "films.delete": ["owner", F.opFilmsDelete],
   "films.feature": ["ok", F.opProjectFilmFeature],
+  "films.top": ["ok", F.opFilmsTop],
+  "crew.get": ["ok", K.opCrewGet],
+  "crew.save": ["ok", K.opCrewSave],
+  "rental.get": ["ok", R.opRentalGet],
+  "rental.save": ["ok", R.opRentalSave],
+  "rental.delete": ["owner", R.opRentalDelete],
+  "rental.reorder": ["ok", R.opRentalReorder],
+  "rental.settings": ["ok", R.opRentalSettings],
+  "rental.renameCat": ["ok", R.opRentalRenameCat],
   "brands.get": ["ok", F.opBrandsGet],
   "brands.save": ["ok", F.opBrandsSave],
   "drive.folder": ["ok", S.opDriveFolder],
@@ -67,7 +80,7 @@ export async function handleAdmin(req, res) {
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return json(res, 415, { ok: false, error: "content_type" });
 
     let body;
-    try { body = await readJson(req, 64 * 1024); } catch (e) { return json(res, e && e.code === "TOO_LARGE" ? 413 : 400, { ok: false, error: "bad_json" }); }
+    try { body = await readJson(req, 128 * 1024); } catch (e) { return json(res, e && e.code === "TOO_LARGE" ? 413 : 400, { ok: false, error: "bad_json" }); }
     if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.op !== "string" || !Object.hasOwn(OPS, body.op)) return json(res, 400, { ok: false, error: "bad_op" });
 
     // is the server set up at all? (names of missing settings only, never their values)

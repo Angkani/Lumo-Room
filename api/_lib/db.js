@@ -43,6 +43,7 @@ export async function ensureIndexes(db) {
     ["users", { email: 1 }, { unique: true }],
     ["projects", { slug: 1 }, { unique: true }],
     ["projects", { status: 1, date: -1 }, {}],
+    ["gear", { id: 1 }, { unique: true }],
     ["sessions", { expireAt: 1 }, { expireAfterSeconds: 0 }],
     ["sessions", { uid: 1 }, {}],
     ["attempts", { exp: 1 }, { expireAfterSeconds: 0 }],

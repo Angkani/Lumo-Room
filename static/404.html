@@ -3,9 +3,18 @@
 <style>
 html,body{margin:0;height:100%}
 body{display:grid;place-items:center;background:#F4F1E9;color:#17150F;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;padding:0 1.5rem}
-@media (prefers-color-scheme:dark){body{background:#17150F;color:#F4F1E9}a{color:#D3B676}}
 h1{font-weight:300;font-size:clamp(2.5rem,8vw,4.5rem);letter-spacing:.02em;margin:0 0 .25rem}
 p{margin:.25rem 0 1.5rem;opacity:.7}
 a{display:inline-block;padding:.7rem 1.4rem;border:1px solid currentColor;border-radius:999px;color:#8a6d2f;text-decoration:none;font-weight:500}
+/* the logo (put in by the build step). Light device: the normal logo. Dark device: the dark-theme logo, or a one-colour logo turned white, or a coloured one on a small white plate. */
+.lg{display:block;margin:0 auto .5rem;height:clamp(3rem,10vw,5rem);width:auto;max-width:72vw;object-fit:contain}
+.lg-d{display:none}
+.lg-m{filter:brightness(0)}
+.has .wt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-color-scheme:dark){
+body{background:#17150F;color:#F4F1E9}a{color:#D3B676}
+.lg-d{display:block}.lg-l:not(.lg-m):not(.lg-p){display:none}.lg-m{filter:brightness(0) invert(1)}
+.lg-p{background:#F4F1E9;padding:.6rem 1rem;border-radius:.5rem;box-sizing:content-box}
+}
 </style></head>
-<body><main><h1>Lumo</h1><p>We could not find that page.</p><a href="/">Back to the home page</a></main></body></html>
+<body><main><h1 class="wm"><!--@logo--><span class="wt">Lumo</span></h1><p>We could not find that page.</p><a href="/">Back to the home page</a></main></body></html>

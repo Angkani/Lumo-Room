@@ -116,6 +116,8 @@ var IC={
   next:'<path d="M3.5 12h17M15 6.5l5.5 5.5-5.5 5.5" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"/>',
   down:'<path d="M6.5 9.5L12 15l5.5-5.5" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"/>',
   upright:'<path d="M7 17L17 7M8.5 7H17v8.5" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"/>',
+  /* bell: same thin, sharp family as the arrows (square ends, mitred corners): a plain bell with a flat base and a short clapper line */
+  bell:'<path d="M12 3.2v1.7M6.3 17V10.6a5.7 5.7 0 0 1 11.4 0V17l1.8 2H4.5zM10 21.6h4" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter"/>',
   film:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>'
 };
 var IC_NAME={tiktok:"TikTok",youtube:"YouTube",linkedin:"LinkedIn",x:"X",whatsapp:"WhatsApp"};
@@ -142,7 +144,7 @@ function iconList(key,file){
   if(typeof ICON_FILES!=="undefined"&&d==="icons/")return ["svg","png"].filter(function(x){return ICON_FILES.indexOf(key+"."+x)>-1}).map(function(x){return d+key+"."+x});
   return [d+key+".svg",d+key+".png"];
 }
-function bico(label,file){return '<span class="bi" data-bk="'+esc(iconKey(label))+'"'+(file?' data-bf="'+esc(file)+'"':'')+'>'+ico(iconFor(label))+'</span>'}
+function bico(label,file){return '<span class="bi'+(file?' own':'')+'" data-bk="'+esc(iconKey(label))+'"'+(file?' data-bf="'+esc(file)+'"':'')+'>'+ico(iconFor(label))+'</span>'}
 function biPut(n,src){n.innerHTML='<img class="bimg" alt="" src="'+esc(src)+'">';n.classList.add("has")}
 function upgradeIcons(root){
   $$(".bi[data-bk]",root||document).forEach(function(n){
@@ -160,4 +162,5 @@ function upgradeIcons(root){
 function swItem(x){return typeof x==="string"?{name:x}:x}
 function swInit(n){var w=String(n).trim().split(/\s+/);return w.length>1?w[0].charAt(0).toUpperCase()+w[1].charAt(0).toLowerCase():w[0].charAt(0).toUpperCase()+w[0].charAt(1).toLowerCase()}
 function swBadge(x){return '<span class="bi sw-b" data-bk="'+esc(iconKey(x.name))+'"'+(x.icon?' data-bf="'+esc(x.icon)+'"':'')+'><span class="ltr" aria-hidden="true">'+esc(swInit(x.name))+'</span></span>'}
-function swChip(x){x=swItem(x);return x&&x.name?'<span class="swc">'+swBadge(x)+esc(x.name)+'</span>':''}
+/* icon:"none" = no icon at all, just the name. icon:"<picture link>" = that picture (Drive or any web address). No icon given = the automatic badge. */
+function swChip(x){x=swItem(x);if(!x||!x.name)return '';if(x.icon==="none")return '<span class="swc nob">'+esc(x.name)+'</span>';return '<span class="swc">'+swBadge(x)+esc(x.name)+'</span>'}

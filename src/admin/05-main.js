@@ -37,12 +37,12 @@ var viewHost = null;
 function shell() {
   var owner = S.user.role === "owner";
   var nav = h("nav", { class: "nav", "aria-label": "Main" });
-  var items = [["#/projects", "Projects"], ["#/films", "Films"], ["#/brands", "Brands"]].concat(owner ? [["#/team", "Team"]] : []).concat([["#/activity", "Activity"]]).concat(owner ? [["#/settings", "Settings"]] : []).concat([["#/account", "My account"]]);
+  var items = [["#/projects", "Projects"], ["#/films", "Films"], ["#/brands", "Brands"], ["#/crew", "Behind the Lens"], ["#/rental", "Rental"]].concat(owner ? [["#/team", "Team"]] : []).concat([["#/activity", "Activity"]]).concat(owner ? [["#/settings", "Settings"]] : []).concat([["#/account", "My account"]]);
   items.forEach(function (it) { nav.appendChild(h("a", { href: it[0], "data-r": it[0], text: it[1] })); });
   pubHost = h("div", { class: "pub" });
   viewHost = h("main", { class: "view", id: "view", tabindex: "-1" });
   mount(h("div", { class: "shell" },
-    h("aside", { class: "sidebar" }, h("div", { class: "brand" }, h("span", { class: "mark", text: "L" }), h("span", { text: "Lumo Admin" })), nav,
+    h("aside", { class: "sidebar" }, brandLine(true), nav,
       h("div", { class: "who" }, h("b", { text: S.user.name }), h("small", { text: S.user.role === "owner" ? "Owner" : "Editor" }), h("button", { class: "linkbtn light", type: "button", text: "Sign out", onclick: signOut }))),
     h("div", { class: "content" }, h("header", { class: "topbar" }, h("span", { class: "grow" }), pubHost), viewHost)));
   paintPublish();
@@ -60,6 +60,8 @@ function route() {
   else if (hash === "/films/new") fn = function (host) { viewFilmForm(host, null); };
   else if ((m = /^\/films\/([a-f0-9]{24})$/.exec(hash))) { id = m[1]; fn = function (host) { viewFilmForm(host, id); }; }
   else if (hash === "/brands") fn = viewBrands;
+  else if (hash === "/crew") fn = viewCrew;
+  else if (hash === "/rental") fn = viewRental;
   else if (hash === "/team" && S.user.role === "owner") fn = viewTeam;
   else if (hash === "/settings" && S.user.role === "owner") fn = viewSettings;
   else if (hash === "/activity") fn = viewActivity;
@@ -68,7 +70,7 @@ function route() {
   S.dirty = false;
   [].forEach.call(document.querySelectorAll(".nav a"), function (a) { var r = a.getAttribute("data-r").slice(1); a.classList.toggle("on", hash === r || hash.indexOf(r + "/") === 0); });
   // each screen gets its own box: a slow screen that finishes loading after the person moved on writes into a box nobody sees any more
-  viewHost.classList.toggle("wide", hash === "/projects"); closeMenu(false); var page = h("div", { class: "page" }); clear(viewHost); viewHost.appendChild(page); fn(page); window.scrollTo(0, 0);
+  viewHost.classList.toggle("wide", hash === "/projects"); closeMenu(false); var page = h("div", { class: "page" + (hash === "/settings" || hash === "/account" ? " cards" : "") }); clear(viewHost); viewHost.appendChild(page); fn(page); window.scrollTo(0, 0);
 }
 
 var lastHash = location.hash;

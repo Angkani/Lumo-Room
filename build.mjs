@@ -16,6 +16,7 @@ import { transform } from "esbuild";
 import { minify as minifyHtml } from "html-minifier-terser";
 import { sealId, sealMedia, splitMedia, driveId } from "./api/_lib/token.js";
 import { buildEngine, engineSource } from "./api/_lib/catalog.js";
+import { crewSource, gearSource } from "./api/_lib/site-data.js";
 
 const ROOT = new URL(".", import.meta.url).pathname;
 const SRC = join(ROOT, "src");
@@ -65,6 +66,11 @@ const evalContent = () => vm.runInNewContext(
 //   MONGODB_URI   = the live database (what the team edits at /admin). If it cannot be read the build STOPS, so the last good site stays online.
 //   neither       = the hand-written list in src/content/projects.js
 const staticList = vm.runInNewContext(contentText.get("content/projects.js") + "\n;({P:typeof PROJECTS!=='undefined'?PROJECTS:[],G:typeof GALLERY_URL!=='undefined'?GALLERY_URL:'',F:typeof FILMS!=='undefined'?FILMS:[]})", {}, { timeout: 3000 });
+// the hand-written crew and gear lists (imported into the admin once; after that the admin is the truth)
+const staticOf = (file, expr) => vm.runInNewContext(contentText.get(file) + "\n;(" + expr + ")", {}, { timeout: 3000 });
+const staticTeam = staticOf("content/team.js", "typeof TEAM!=='undefined'?TEAM:[]");
+const staticGear = staticOf("content/gear.js", "typeof GEAR!=='undefined'?GEAR:[]");
+const staticGroup = staticOf("content/site.js", "typeof CONFIG!=='undefined'?CONFIG.groupPhoto||'':''");
 let catalogSource = "src/content/projects.js";
 let snapshot = null;
 if ((process.env.CATALOG_JSON || "").trim()) {
@@ -74,7 +80,7 @@ if ((process.env.CATALOG_JSON || "").trim()) {
   const { getDb, closeDb } = await import("./api/_lib/db.js");
   const { loadForBuild } = await import("./api/_lib/catalog.js");
   try {
-    snapshot = await loadForBuild(await getDb(), staticList.P);
+    snapshot = await loadForBuild(await getDb(), staticList.P, { team: staticTeam, gear: staticGear, groupPhoto: staticGroup });
     catalogSource = "MongoDB Atlas";
   } catch (e) {
     throw new Error("Could not read the project catalog from MongoDB Atlas, so the build was stopped (your live site is untouched). Check MONGODB_URI / Network Access in Atlas. Reason: " + String(e && e.message).replace(/mongodb(\+srv)?:\/\/\S+/gi, "mongodb://***").slice(0, 200));
@@ -82,19 +88,28 @@ if ((process.env.CATALOG_JSON || "").trim()) {
     await closeDb();
   }
 }
+let crewFrom = "src/content/team.js", gearFrom = "src/content/gear.js";
 let catalogCount = staticList.P.length, filmCount = staticList.F.length;
 if (snapshot) {
   const eng = buildEngine(snapshot.projects || [], snapshot.settings || {}, Date.now(), snapshot.films || []);
   contentText.set("content/projects.js", engineSource(eng, staticList.G));
+  // crew and rental: when the admin database holds them, they replace the hand-written files (otherwise team.js and gear.js are used as they are)
+  const crew = snapshot.crew || (snapshot.settings && snapshot.settings.crew) || null;
+  if (crew) { contentText.set("content/team.js", crewSource(crew)); crewFrom = "the admin"; }
+  if (Array.isArray(snapshot.gear)) { contentText.set("content/gear.js", gearSource(snapshot.gear, snapshot.settings && snapshot.settings.rental)); gearFrom = "the admin"; }
   catalogCount = eng.projects.length;
   filmCount = eng.films.length;
 }
 
 const data = evalContent();
 const CONFIG = data.CONFIG;
+// the logo + favicon codes for the admin page and the "page not found" page. Same scrambled codes as the website uses, so no Drive ID is ever written out.
+// (A logo that is a web address, not a Drive file, cannot be shown on those two pages: their strict policy only allows this site's own pictures, so the old "L" / the word is used.)
+const brandTok = (v) => { const id = typeof v === "string" ? splitMedia(v.trim()).id : ""; return SECRET && id ? sealId(id, SECRET) : ""; };
+const BRAND = { logo: brandTok(CONFIG.logo), dark: brandTok(CONFIG.logoDark), fav: brandTok(CONFIG.favicon) || brandTok(CONFIG.logo), mono: !!CONFIG.logoMono };
 const slugSet = new Set((data.PROJECTS || []).map((p) => p.id));
 
-const MEDIA_KEYS = new Set(["logo", "logoDark", "favicon", "heroPhoto", "groupPhoto", "photo", "photos", "png", "back", "icon", "cover", "thumb", "video", "heroVideo"]);
+const MEDIA_KEYS = new Set(["logo", "logoDark", "favicon", "heroPhoto", "groupPhoto", "photo", "photos", "png", "back", "icon", "cover", "thumb", "video", "heroVideo", "topVideo"]);
 const found = new Set();
 (function walk(node, key, parent) {
   if (typeof node === "string") {
@@ -194,6 +209,16 @@ rmSync(DIST, { recursive: true, force: true });
 mkdirSync(join(DIST, "assets"), { recursive: true });
 if (existsSync(join(ROOT, "static"))) cpSync(join(ROOT, "static"), DIST, { recursive: true });
 for (const [name, text] of Object.entries(files)) writeFileSync(join(DIST, name), text);
+// the "page not found" page shows the logo (the dark-theme one when the visitor's device is in dark mode); with no logo it keeps the word "Lumo"
+if (existsSync(join(DIST, "404.html"))) {
+  let nf = read(join(DIST, "404.html"));
+  const pic = (tok, cls) => `<img class="lg ${cls}" src="/m/${tok}?w=640" alt="">`;
+  let logos = "";
+  if (BRAND.logo) logos = BRAND.dark ? pic(BRAND.logo, "lg-l") + pic(BRAND.dark, "lg-d") : pic(BRAND.logo, "lg-l" + (BRAND.mono ? " lg-m" : " lg-p"));
+  if (logos) nf = nf.replace("<!--@logo-->", logos).replace('<h1 class="wm">', '<h1 class="wm has">');
+  nf = nf.replace("<!--@logo-->", "");
+  writeFileSync(join(DIST, "404.html"), nf);
+}
 if (!existsSync(join(DIST, "robots.txt")) || site) {
   writeFileSync(join(DIST, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /api/\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ""}`);
 }
@@ -210,6 +235,9 @@ if (existsSync(join(adminDir, "index.html"))) {
   let page = read(join(adminDir, "index.html"))
     .replace(/<!-- build:css -->[\s\S]*?<!-- \/build:css -->/, `<link rel="stylesheet" href="/${ac}">`)
     .replace(/<!-- build:js -->[\s\S]*?<!-- \/build:js -->/, `<script defer src="/${aj}"></script>`);
+  // the logo and tab icon (codes only; the picture is fetched from this site's own /m/ address)
+  page = page.replace('<body data-logo="" data-logo-dark="" data-mono="0">', `<body data-logo="${BRAND.logo}" data-logo-dark="${BRAND.dark}" data-mono="${BRAND.mono ? 1 : 0}">`);
+  if (BRAND.fav) page = page.replace('<link rel="icon" href="data:,">', `<link rel="icon" href="/m/${BRAND.fav}?w=200">`);
   page = await minifyHtml(page, { collapseWhitespace: true, conservativeCollapse: true, removeComments: true, removeAttributeQuotes: false, removeOptionalTags: false, keepClosingSlash: true, minifyCSS: false, minifyJS: false });
   adminFiles["admin/index.html"] = page; adminFiles[aj] = adminJs; adminFiles[ac] = adminCss;
   // the gallery preview frame (/pv): a separate tiny page, because the admin page itself may never frame another website
@@ -223,7 +251,7 @@ if (existsSync(join(adminDir, "index.html"))) {
 
 // ---- 8. leak check: nothing private may be inside the finished files
 const outText = Object.values(files).join("\n");
-for (const k of ["ADMIN_SECRET", "SETUP_TOKEN", "MONGODB_URI", "VERCEL_DEPLOY_HOOK_URL", "GOOGLE_API_KEY", "CRON_SECRET", "MEDIA_SECRET"]) {
+for (const k of ["ADMIN_SECRET", "SETUP_TOKEN", "MONGODB_URI", "VERCEL_DEPLOY_HOOK_URL", "GOOGLE_API_KEY", "PAGESPEED_API_KEY", "CRON_SECRET", "MEDIA_SECRET"]) {
   const v = (process.env[k] || "").trim();
   if (v.length >= 8 && (outText + Object.values(adminFiles).join("\n")).includes(v)) throw new Error("PRIVATE DATA FOUND IN THE FINISHED SITE: the value of " + k);
 }
@@ -238,6 +266,7 @@ if (SECRET && strayIds.length) console.warn("[build] WARNING: these look like Dr
 
 log(`pictures, logos and films hidden: ${SECRET ? protectedCount : 0}`);
 log(`index.html ${kb(html.length)} | app.js ${kb(appJs.length)} (${kb(gzipSync(appJs).length)} gzipped) | site.css ${kb(siteCss.length)} (${kb(gzipSync(siteCss).length)} gzipped)`);
+log(`crew page: ${data.TEAM.length} (from ${crewFrom}) | rental items: ${data.GEAR.length} (from ${gearFrom})`);
 log(`projects: ${catalogCount} (from ${catalogSource}) | extra films: ${filmCount} | brands: ${((CONFIG.brands && CONFIG.brands.items) || []).length}`);
 if (Object.keys(adminFiles).length) log(`admin page built: /admin (${kb(Object.values(adminFiles).reduce((n, t) => n + t.length, 0))})`);
 log(`brand icons found in static/icons: ${iconFiles.length}`);

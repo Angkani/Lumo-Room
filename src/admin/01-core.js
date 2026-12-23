@@ -4,6 +4,25 @@
 var S = { state: "boot", user: null, csrf: "", config: {}, settings: { recentDays: 60, recentMax: 6 }, publish: {}, missing: [], dirty: false };
 var root = document.getElementById("app");
 
+/* The Lumo logo. The build step writes the scrambled picture codes onto <body> (data-logo = for light backgrounds, data-logo-dark = for dark ones,
+   data-mono = "1" when the logo is one flat colour). The pictures come from this site's own /m/ address, so the strict page policy still holds.
+   No logo set (or it cannot load): the old round "L" mark is shown instead. */
+var BRAND = (function () { var d = document.body.dataset || {}; return { logo: d.logo || "", dark: d.logoDark || "", mono: d.mono === "1" }; })();
+function brandMark(onDark) {
+  var src = onDark ? (BRAND.dark || BRAND.logo) : BRAND.logo;
+  var fallback = function () { return h("span", { class: "mark", text: "L" }); };
+  if (!src) return fallback();
+  // on a dark background: the dark-theme logo if there is one; otherwise a one-colour logo is turned white, and a coloured one sits on a small cream plate so it never disappears
+  var cls = "blogo" + (onDark ? (BRAND.dark ? "" : (BRAND.mono ? " inv" : " plate")) : (BRAND.mono ? " blk" : ""));
+  var img = h("img", { class: cls, src: "/m/" + encodeURIComponent(src) + "?w=480", alt: "Lumo", draggable: "false" });
+  img.addEventListener("error", function () { if (img.parentNode) img.parentNode.replaceChild(fallback(), img); });
+  return img;
+}
+function brandLine(onDark) {
+  var m = brandMark(onDark);
+  return h("div", { class: "brand" }, m, m.tagName === "IMG" ? h("span", { class: "admtag", text: "Admin" }) : h("span", { text: "Lumo Admin" }));
+}
+
 function add(el, k) {
   if (k == null || k === false) return;
   if (Array.isArray(k)) { k.forEach(function (x) { add(el, x); }); return; }

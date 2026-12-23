@@ -48,7 +48,10 @@ function tickList(){
 var TL=tickList();
 function buildTicker(){
   var T=CONFIG.ticker||{}, tick=$("#tick"), view=tick.parentNode;
-  $("#tickLabel").textContent=T.label||"Latest";
+  /* the left end of the bar is a notification bell. Set ticker.icon:"" in site.js to bring the word (ticker.label) back instead. */
+  var tl=$("#tickLabel");
+  if(T.icon===""){tl.textContent=T.label||"Latest"}
+  else{tl.classList.add("ic");tl.innerHTML=ico(T.icon||"bell");tl.parentNode.setAttribute("title",T.label||"Latest")}
   if(!TL.length){$(".ticker").hidden=true;return}
   function group(dup){
     return '<div class="tg"'+(dup?' aria-hidden="true"':'')+'>'+TL.map(function(p){

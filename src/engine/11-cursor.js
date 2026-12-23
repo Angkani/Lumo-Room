@@ -15,7 +15,7 @@
     if(t.closest("input,textarea,select,[contenteditable],.vp"))s="off";   /* in the film player the normal pointer is used */
     else if(t.closest(".lbn,.lbx,.lbz button,.lbthumbs button"))s="focus";
     else if(t.closest(".lbstage")){s="label";lab=""}
-    else if(t.closest(".fmband.roll .fmview")){s="label";lab="Drag"}   /* the rolling films strip can be dragged */
+    else if(t.closest(".fmband.roll .fmview,.fmband.slide .fmview.can")){s="label";lab="Drag"}   /* the rolling films strip can be dragged */
     else if(t.closest(".mmedia")){if(t.closest(".mnav button"))s="focus";else{s="label";lab=""}}
     else if(t.closest(".gthumb.has")){s="label";lab=""}
     else if(t.closest(".card")){s="label";lab=""}

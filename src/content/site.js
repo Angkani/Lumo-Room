@@ -109,7 +109,7 @@ var CONFIG = {
        3. leave both empty and the 5 newest projects roll
      badge = the small gold tag in front of each album (a project can override it with its own badge:"...")
      label = the word pinned at the left of the bar,  speed = how fast it rolls (pixels per second, 30 slow, 80 fast) */
-  ticker: { ids: [], label: "Latest", badge: "New album", speed: 50 },
+  ticker: { ids: [], label: "Latest", icon: "bell", badge: "New album", speed: 50 },   // icon: "bell" shows a notification bell at the left end of the bar. icon: "" shows the word in "label" instead.
 
   /* FEATURED FILMS (the rolling strip on Home, after "Recently delivered", and the Films page).
      Every film of every project is included on its own. In the admin you can switch one off, or add films that belong to no project.
@@ -121,7 +121,7 @@ var CONFIG = {
      rollOnPhone = true: on a phone it always rolls, even with 2 or 3 films.  false: phones get the slider too.
      The strip always lets a visitor take over: it stops under the mouse, you can drag or swipe it, and the arrow buttons step it.
      autoSeconds = on an album page with more than one film, how long each film stays before the next one slides in (the long pill fills up as the timer). 0 = never switch by itself. */
-  films: { show: true, speed: 40, max: 0, rollFrom: 5, rollOnPhone: true, autoSeconds: 5 },
+  films: { show: true, speed: 40, max: 0, rollFrom: 5, rollOnPhone: true, autoSeconds: 5, topVideo: "" },   // topVideo: the Drive link of the film that should be the big one at the top of the Films page. "" = the newest film. (The admin has a switch for this too.)
 
   /* INQUIRY FORM  (Book a shoot / Rent equipment)
      notesMax = the most characters a visitor can type in "Details" / "Notes" (a live counter shows under the box). Up to 900. */

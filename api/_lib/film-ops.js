@@ -24,7 +24,31 @@ export async function opFilmsList(ctx) {
       id: v.id, tok: tokenFor(v.id), title: v.title || "", thumb: v.thumb || "", thumbTok: v.thumb ? tokenFor(v.thumb) : "", feature: v.feature !== false,
     }));
   }
-  return { films: list.map(view), fromProjects };
+  const s = (await ctx.db.collection("settings").findOne({ _id: "site" })) || {};
+  return { films: list.map(view), fromProjects, top: s.filmsTop || "", topAt: iso(s.filmsTopAt) };
+}
+
+// which film is the big one at the top of the Films page: "" = the newest film (automatic), or the Drive file of one film that is on the page
+export async function opFilmsTop(ctx, b) {
+  const { db, user } = ctx;
+  const video = oneDriveId(b.video, { field: "video", label: "Film", required: false });
+  let title = "";
+  if (video) {
+    const standalone = await db.collection("films").find({ status: "published" }).limit(500).toArray();
+    const hit = standalone.find((f) => f.video === video);
+    if (hit) title = hit.title;
+    else {
+      for (const p of await db.collection("projects").find({ status: "published" }).limit(1000).toArray()) {
+        const v = (p.videos || []).find((x) => x.id === video && x.feature !== false);
+        if (v) { title = v.title || p.title; break; }
+      }
+    }
+    if (!title) throw new Fail(400, "not_featured", "That film is not on the Films page (it must be published and switched on for the Featured films).");
+  }
+  const now = new Date();
+  await db.collection("settings").updateOne({ _id: "site" }, { $set: { filmsTop: video, filmsTopAt: now, filmsTopBy: who(user), changedAt: now } }, { upsert: true });
+  await audit(db, ctx, "films.top", video ? title : "automatic (newest film)", { video: !!video });
+  return { top: video };
 }
 
 // switch one project film on or off for the Featured films strip and page (it stays on its project page either way)

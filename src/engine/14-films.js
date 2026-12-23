@@ -20,6 +20,10 @@ function filmsAll(){
   FILMS_.forEach(function(x){if(x&&x.video&&isMedia(x.video))out.push(soloFilm(x))});
   out.forEach(function(f,i){f._o=i});
   out.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:a._o-b._o});
+  /* the big film at the top of the Films page: the newest one by default, or the film chosen in the admin (films.topVideo = that film's file). */
+  var tv=FCFG.topVideo,pin=false;
+  if(tv){for(var k=0;k<out.length;k++)if(out[k].video===tv){var t=out.splice(k,1)[0];out.unshift(t);pin=true;break}}
+  out.forEach(function(f,i){f._top=(i===0&&pin)});
   return out;
 }
 var FL=filmsAll();
@@ -144,10 +148,10 @@ function avInit(p){
 
 /* ---- Films page ---- */
 function filmCard(f,i){
-  var m=filmMeta(f);
-  return '<button class="fcard'+(i===0?' lead':'')+'" type="button" data-film="'+i+'" aria-label="Play film: '+esc(f.title)+'">'+
+  var m=filmMeta(f),lead=i===0;
+  return '<button class="fcard'+(lead?' fstar':'')+'" type="button" data-film="'+i+'" aria-label="Play film: '+esc(f.title)+'">'+
     '<span class="fcimg" data-fi="'+i+'"><span class="fcgo" aria-hidden="true">'+ico("play")+'</span></span>'+
-    '<span class="fct"><b>'+esc(f.title)+'</b>'+(m?'<span>'+esc(m)+'</span>':'')+'</span></button>';
+    '<span class="fct">'+(lead?'<span class="fkick mono">'+(f._top?'Featured film':'Latest film')+'</span>':'')+'<b>'+esc(f.title)+'</b>'+(m?'<span>'+esc(m)+'</span>':'')+'</span></button>';
 }
 function fillThumbs(root,w){
   $$(".fcimg[data-fi]",root).forEach(function(s){
@@ -161,17 +165,16 @@ function fillThumbs(root,w){
 function renderFilms(){
   var g=$("#filmGrid");
   g.innerHTML=FL.map(filmCard).join("");
-  fillThumbs(g,1280);
+  fillThumbs(g,1920);
   swap(g);
 }
 document.addEventListener("click",function(e){var c=e.target.closest("[data-film]");if(c){e.preventDefault();playFilm(FL[+c.getAttribute("data-film")])}});
 
 /* ---- Home: the "Featured films" strip ----
-   Few films: a quiet row you slide (arrow buttons, swipe, trackpad).
+   Few films: a quiet row you slide (drag it with the mouse, swipe, trackpad). There are no arrow buttons.
    Many films (CONFIG.films.rollFrom, default 5), and always on a phone (rollOnPhone): the strip rolls by itself, and the visitor can always take over:
      - the mouse over it stops it (it eases to a halt), moving away lets it roll on again
      - drag it with the mouse, swipe it with a finger, or use the trackpad / sideways wheel; it coasts to a stop
-     - the two arrow buttons step it by about one screen
      - tabbing to a film stops it and brings that film into view
      - after a drag or a swipe it waits a moment before rolling again, so the film you were reaching for can be tapped
    It is endless: the list is laid out twice and the position wraps around. */
@@ -215,31 +218,11 @@ function frTick(now){
   frApply();
   FR.raf=requestAnimationFrame(frTick);
 }
-function fmStep(dir){
-  var view=$("#fmView");if(!view)return;
-  if(FR.on){
-    FR.pos=frMod(FR.pos);FR.v=0;FR.hold=frNow()+2400;
-    FR.tw={from:FR.pos,to:FR.pos+dir*Math.max(220,view.clientWidth*0.8),t0:frNow(),d:RM?1:650};
-    frStart();
-  }else view.scrollBy({left:dir*Math.max(200,view.clientWidth*0.8),behavior:RM?"auto":"smooth"});
-}
-function fmNavSync(){
-  var view=$("#fmView"),nav=$("#fmNav");if(!view||!nav)return;
-  var band=$("#filmsBand"),slide=band&&band.classList.contains("slide"),roll=band&&band.classList.contains("roll"),over=view.scrollWidth>view.clientWidth+6;
-  nav.hidden=!(roll||(slide&&over));
-  if(nav.hidden)return;
-  var p=$('[data-d="-1"]',nav),n=$('[data-d="1"]',nav);
-  if(roll){p.disabled=false;n.disabled=false;return}
-  p.disabled=view.scrollLeft<=3;n.disabled=view.scrollLeft+view.clientWidth>=view.scrollWidth-3;
-}
 (function(){
-  var nav=$("#fmNav"),view=$("#fmView"),q=0;
-  if(!nav||!view)return;
-  $$(".fmn",nav).forEach(function(b){b.innerHTML=ico(b.getAttribute("data-d")==="-1"?"prev":"next")});
-  nav.addEventListener("click",function(e){var b=e.target.closest("[data-d]");if(!b||b.disabled)return;fmStep(+b.getAttribute("data-d"))});
+  var view=$("#fmView"),SD=null;
+  if(!view)return;
   view.addEventListener("scroll",function(){
     if(FR.on&&view.scrollLeft!==0)view.scrollLeft=0;   /* the rolling strip moves by transform; the browser must not also scroll it */
-    if(q)return;q=requestAnimationFrame(function(){q=0;fmNavSync()})
   },{passive:true});
 
   /* hovering stops it (mouse only: on a touch screen a tap would leave it stuck "hovered") */
@@ -247,10 +230,21 @@ function fmNavSync(){
   view.addEventListener("pointerleave",function(e){if(e.pointerType==="mouse"){FR.hover=false;if(!FR.drag)FR.hold=Math.max(FR.hold,frNow()+250)}});
   /* drag with a mouse, swipe with a finger */
   view.addEventListener("pointerdown",function(e){
-    if(!FR.on||(e.pointerType==="mouse"&&e.button!==0))return;
+    /* the few-films row: a finger scrolls it by itself, a mouse drags it (there are no arrow buttons) */
+    if(!FR.on){
+      if(e.pointerType==="mouse"&&e.button===0&&view.scrollWidth>view.clientWidth+6)SD={id:e.pointerId,x:e.clientX,l:view.scrollLeft,lock:false};
+      return;
+    }
+    if(e.pointerType==="mouse"&&e.button!==0)return;
     FR.drag={id:e.pointerId,x:e.clientX,y:e.clientY,p:frMod(FR.pos),lx:e.clientX,lt:frNow(),vx:0,lock:false,type:e.pointerType};FR.tw=null;FR.v=0;
   });
   view.addEventListener("pointermove",function(e){
+    if(SD&&e.pointerId===SD.id){
+      var sx=e.clientX-SD.x;
+      if(!SD.lock&&Math.abs(sx)>6){SD.lock=true;try{view.setPointerCapture(e.pointerId)}catch(_){}view.classList.add("grab");view.style.scrollSnapType="none"}
+      if(SD.lock)view.scrollLeft=SD.l-sx;
+      return;
+    }
     var d=FR.drag;if(!d||e.pointerId!==d.id)return;
     var dx=e.clientX-d.x,dy=e.clientY-d.y;
     if(!d.lock){
@@ -262,6 +256,11 @@ function fmNavSync(){
     d.lx=e.clientX;d.lt=now;FR.pos=d.p-dx;
   });
   function up(e){
+    if(SD&&e.pointerId===SD.id){
+      var was=SD.lock;SD=null;view.classList.remove("grab");view.style.scrollSnapType="";
+      if(was)FR.suppress=frNow()+350;
+      return;
+    }
     var d=FR.drag;if(!d||e.pointerId!==d.id)return;
     FR.drag=null;view.classList.remove("grab");
     if(!d.lock)return;
@@ -296,6 +295,8 @@ function fmNavSync(){
   });
   view.addEventListener("focusout",function(){FR.focus=false;FR.hold=Math.max(FR.hold,frNow()+1200)});
 })();
+/* a row that is wider than the screen can be dragged with the mouse: say so with the grab cursor */
+function slideCan(){var v=$("#fmView");if(v)v.classList.toggle("can",!FR.on&&v.scrollWidth>v.clientWidth+6)}
 function buildFilmStrip(){
   if(!filmStripShow())return;
   var view=$("#fmView"),tick=$("#fmTick"),band=$("#filmsBand"),max=+FCFG.max||0,idx=FL.map(function(_,i){return i});
@@ -311,7 +312,7 @@ function buildFilmStrip(){
   if(!roll){
     tick.innerHTML=group(false);
     fillThumbs(tick,960);
-    fmW=view.offsetWidth;fmNavSync();
+    fmW=view.offsetWidth;slideCan();
     return;
   }
   tick.innerHTML=group(false);
@@ -322,7 +323,7 @@ function buildFilmStrip(){
   FR.pos=0;frApply();
   fillThumbs(tick,960);
   fmW=view.offsetWidth;
-  FR.on=true;fmNavSync();frStart();
+  FR.on=true;slideCan();frStart();
 }
 if("IntersectionObserver" in window){var fmBand=$("#filmsBand");if(fmBand)new IntersectionObserver(function(es){var on=es[0].isIntersecting;fmBand.classList.toggle("away",!on);FR.away=!on;if(on)frStart();else frStop()}).observe(fmBand)}
 document.addEventListener("visibilitychange",function(){if(document.hidden)frStop();else frStart()});

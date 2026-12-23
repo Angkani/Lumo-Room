@@ -1,7 +1,7 @@
 # SETUP GUIDE: from GitHub to Vercel to MongoDB Atlas to the admin page
 
 Read this once, top to bottom, and do the steps in order. It takes about **40 minutes** the first time.
-After that, nobody needs this file again except when something breaks (see section 11).
+After that, nobody needs this file again except when something breaks (see section 12).
 
 > Looking for how to *use* the admin (add a project, publish, add a teammate)? That is in **README-HOW-IT-WORKS.md**.
 
@@ -122,6 +122,7 @@ for the secret ones (it hides the value after saving).
 | `MEDIA_SECRET` | already there | **Yes** |
 | `CRON_SECRET` | secret from section 1 | Optional: the daily "Recent bar" check |
 | `GOOGLE_API_KEY` | see section 9 | Optional: Drive folder import |
+| `PAGESPEED_API_KEY` | see section 10 | Optional: pictures of Google Sites galleries in the admin preview |
 
 > Environment variables only apply to builds made **after** you save them. Always **Redeploy** afterwards.
 
@@ -156,7 +157,7 @@ so keep it private anyway. The server refuses to call any address except `api.ve
      It only does this once, and only when the database is empty.
    * If you see `projects: 8 (from src/content/projects.js)` instead, `MONGODB_URI` is missing in that environment.
    * If the build **fails** with *"Could not read the project catalog from MongoDB Atlas"*: this is on purpose.
-     The build stops so your live website stays exactly as it was. Fix the cause (section 11) and redeploy.
+     The build stops so your live website stays exactly as it was. Fix the cause (section 12) and redeploy.
 
 ---
 
@@ -214,17 +215,59 @@ paste a **folder** link and have every picture in it added automatically:
 
 (The key stays on the server. It is never sent to the browser. A key that only works for the Drive API can be misused
 only to read public Drive items, so the risk is small.) *This feature could not be tested against real Google in the
-build environment, so test it once (section 10, check 9).*
+build environment, so test it once (section 11, check 9).*
 
 ---
 
-## 10. Test checklist: do this once after deploying
+## 10. Optional: pictures of Google Sites galleries in the admin preview (about 5 minutes, once)
+
+**The problem.** Google Sites does not allow itself to be shown inside another page, so on the **Projects** page the live
+preview of a gallery built on Google Sites stays blank. That is Google's rule and we do not work around it.
+
+**The fix.** Google has a free service called **PageSpeed Insights**. It opens a website on *Google's own computers* and
+sends back a **screenshot**. With a key for that service, the admin gets a **Snapshot** tab: press **Take a snapshot**, wait
+20 to 40 seconds, and the picture of the gallery shows in the preview. It is a picture, not a live page (you cannot click
+inside it); **Open gallery ↗** still opens the real site.
+
+**Make the key (the same Google Cloud project as section 9 is fine):**
+
+1. Go to **console.cloud.google.com** and pick your project (or create one named `Lumo`).
+2. **APIs & Services > Library >** search **PageSpeed Insights API > Enable.**
+3. **APIs & Services > Credentials > Create credentials > API key.** Rename it `Lumo snapshots`.
+4. Open the key. Under **API restrictions** choose **Restrict key** and tick **only "PageSpeed Insights API"**. Save.
+   *(Leave "Application restrictions" on None: the call comes from Vercel's computers, whose addresses change. The API restriction is the lock.)*
+5. Optional but nice: **APIs & Services > PageSpeed Insights API > Quotas & System Limits**, lower the daily limit (for example to 200). Then even a leaked key cannot be used much.
+6. In **Vercel > Project > Settings > Environment Variables** add **`PAGESPEED_API_KEY`**, paste the key, tick **Sensitive**, and save.
+7. **Redeploy** (Deployments > the latest one > ⋯ > Redeploy). Environment variables only apply to new builds.
+
+**Use it:** Projects > click a project whose gallery is on `sites.google.com` > it opens on **Snapshot** > **Take a snapshot**.
+**Desktop / Tablet / Phone** choose the screen size Google pretends to have (Phone gives the phone view).
+
+**Why it is safe**
+
+* The key lives **only** in Vercel. It is sent from our server to Google in a request header. It is never put in the page,
+  never sent to the browser, never written to the activity log, and never shown in an error message.
+* Only a **signed-in team member** can press the button (same checks as every admin action: 2-step login, a one-time token against forged requests).
+* The address Google opens comes from the **project saved in the database**, never from the browser, and must be a normal public
+  `https://` website (no private or internal addresses).
+* There are limits: **one snapshot every 6 seconds and 40 per hour per person.** Google's own free quota is far above what a studio uses.
+* The picture that comes back is checked (it must really be a small JPEG, PNG or WebP) before the admin shows it. Nothing is stored in the database.
+* The key can only call this one Google service (step 4). If it ever leaks: delete it in Google Cloud, make a new one, replace it in Vercel, redeploy.
+
+**Good to know:** the gallery must be public (Google Sites: *Publish* with **Anyone can view**), otherwise Google sees a sign-in page.
+A few sites block automated screenshots; the admin then says so and **Open gallery ↗** is the way.
+*This feature could not be tested against real Google in the build environment (no internet there), only against a stand-in.
+Test it once after you add the key: if the admin says "Google refused the key", recheck step 4 and that the PageSpeed Insights API is Enabled.*
+
+---
+
+## 11. Test checklist: do this once after deploying
 
 Open the live site in a normal window and a private window. Tick each one.
 
 1. ☐ **`/admin` loads** and shows "Create the first owner" (before setup) or "Sign in" (after).
    *"Almost there: add these settings"* = an environment variable is missing (it names which).
-   *"Cannot reach the database"* = Atlas Network Access or the connection string is wrong (section 11).
+   *"Cannot reach the database"* = Atlas Network Access or the connection string is wrong (section 12).
 2. ☐ **Build log** shows `projects: 8 (from MongoDB Atlas)`.
 3. ☐ In **Atlas > Database > Browse Collections > `lumo`** you can see `projects` (8 documents), `settings`, and after
    setup `users`, `sessions`, `audit`.
@@ -248,13 +291,19 @@ Open the live site in a normal window and a private window. Tick each one.
     **Apply crop**, **Save**, publish: the album shows the photo cropped. *(Cropping uses the `sharp` package, installed automatically by
     `npm install` on Vercel. If it were ever missing, the website simply shows the uncropped photo.)*
 9e. ☐ **Brands (v2.1):** add a brand and paste a web **Copy image address** link as its logo: a preview appears. Save.
+9f. ☐ **Behind the Lens and Rental (v2.3):** the **first build after this update** copies `src/content/team.js` and `gear.js` into the database
+    (build log: `crew page: 3 (from the database)`, `rental items: 48 (from the database)`). Press **Publish** once, wait a minute, open
+    **Behind the Lens** and **Rental** in the admin: your crew cards and gear are there. After that the admin is the truth; the two files are no longer read.
+    Change a crew name or a rental rate, **Save & publish**, and check the live site.
+9g. ☐ **Top film (v2.3):** Films > *Big film at the top of the Films page* > **I choose** > pick a film. Publish. That film is the big one on the live Films page.
+9h. ☐ *(only if you did section 10)* Projects > a project on Google Sites > **Take a snapshot**: a picture of the gallery shows after 20 to 40 seconds.
 10. ☐ **Check the public site still hides things:** press F12 on the home page, Ctrl+Shift+F, search for
     `mongodb`, `ADMIN_SECRET`, a Drive ID: **no results**.
 11. ☐ Delete `SETUP_TOKEN` from Vercel and redeploy (section 6.6).
 
 ---
 
-## 11. When something goes wrong
+## 12. When something goes wrong
 
 | What you see | What it means | Fix |
 |---|---|---|
@@ -263,6 +312,10 @@ Open the live site in a normal window and a private window. Tick each one.
 | `/admin` says *Cannot reach the database* | Same as above, but happening live. | Same fixes. Also look at Vercel > Logs for `[admin] database problem`. |
 | *"That setup token is not right"* | Typo, or you changed it without redeploying. | Re-copy it from Vercel, redeploy. |
 | Setup page says *closed* | `SETUP_TOKEN` not set (or under 16 characters). | Add it, redeploy. |
+| Behind the Lens or Rental says *"Not copied into the admin yet"* | The first build after the v2.3 update has not run yet. | Press **Publish** once (or redeploy), wait a minute, reload. |
+| The admin says *"Google refused the key"* when taking a snapshot | The key is wrong, or the PageSpeed Insights API is not enabled for it, or the key is restricted to a different API. | Section 10, steps 2 and 4. Redeploy after changing `PAGESPEED_API_KEY`. |
+| *"Snapshots are not turned on yet"* | `PAGESPEED_API_KEY` is missing in this environment. | Section 10, steps 6 and 7. |
+| *"Google could not open that website"* / a blank snapshot | The gallery is private or blocks automated screenshots. | Make the Google Site public (Publish > Anyone can view), or use **Open gallery ↗**. |
 | Publish button is greyed out | `VERCEL_DEPLOY_HOOK_URL` missing. | Section 4. |
 | Publish says Vercel did not accept it | Hook deleted or wrong. | Create a new hook, update the variable. |
 | A film does not play ("Could not play this film") | Drive is not serving the file. Usually it is not shared as **Anyone with the link**, it is still processing, or it is huge. | Fix the sharing, wait a few minutes, or re-export a smaller MP4 (H.264, 1080p). The player shows a "Watch it on Drive" link as a fallback. |
@@ -284,7 +337,7 @@ extra-strict cookie, so the admin falls back to a normal secure-flag-free cookie
 
 ---
 
-## 12. Limits and costs (so there are no surprises)
+## 13. Limits and costs (so there are no surprises)
 
 * **Inquiry form limits:** the "Details" / "Notes" box stops at 600 characters on the page (`inquiry.notesMax` in `site.js`, up to 900); the server
   refuses more than 1000 characters in that field, name 120, email 160, purpose 200 (`MAX` at the top of `api/inquiry.js`).

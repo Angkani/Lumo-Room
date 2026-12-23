@@ -181,8 +181,13 @@ On a wide screen the **Projects** page has two sides.
   * **Gallery site** tab: loads the project's real **"Link to the full gallery"** website right inside the page, so you can look
     at the client's gallery without leaving. **Desktop / Tablet / Phone** change the width, **Reload** reloads it,
     **Open gallery ↗** opens it in a new tab. *If the preview stays blank or says "refused to connect", that gallery website does not allow
-    being shown inside another page (some, like certain Google Sites settings, block it). Use **Open gallery** instead.* A project with no
-    gallery link says so and offers to add one.
+    being shown inside another page.* **Google Sites never allows it**, so for those projects the tab opens on **Snapshot** instead
+    (below). A project with no gallery link says so and offers to add one.
+  * **Live / Snapshot** (new): **Live** is the real website in a frame. **Snapshot** asks Google to open the website on its own computers and
+    send back a **picture** of it: press **Take a snapshot**, wait 20 to 40 seconds. It is a screenshot (you cannot click inside it), kept only
+    until you close the page; **Take a new one** refreshes it, and Desktop / Phone choose the screen size. It needs a one-time setup by an
+    owner (README-SETUP, section 10); until then the tab explains that and offers **Open gallery ↗**. The gallery must be public.
+  * **On a big monitor** (1500 px wide or more) the first project is opened for you, so the right side is never an empty box.
   * **Details** tab: cover, number of photos and films, what was included, who changed it last, the film list and the photo strip.
 * **⋯ beside each project:** **Edit project**, **Open gallery site**, **Make / Remove highlight**, **Mark as published** or
   **Move back to drafts**, **Archive** (asks first) or **Restore to drafts**, and **Delete forever…** (owners only, asks first).
@@ -233,7 +238,7 @@ If no project qualifies at all, the site shows the 5 newest projects instead of 
 * Any teammate can publish. Everything published at that moment goes live, including other people's finished work,
   so tell the team before you press it if somebody is mid-edit (keep their project on **Draft** until it is ready).
 * "Published 2 h ago by Vann" tells you who published last.
-* If Publish shows an error, tell an owner. Common causes are in README-SETUP section 11.
+* If Publish shows an error, tell an owner. Common causes are in README-SETUP section 12.
 
 ---
 
@@ -272,7 +277,7 @@ every film inside a project is on it, newest first, with the project's name unde
 off it, untick *Show on Featured films* in that project, or use the switch on the **Films** page (below).
 
 **How the Home strip moves:** with **fewer than 5** featured films it does **not** scroll by itself. It is a calm row you **slide**
-(swipe, scroll, or the two **arrow buttons** beside "All films"). From **5 films** it rolls by itself like the "Recently delivered" bar.
+(**drag** it with the mouse, swipe, or scroll; there are no arrow buttons). From **5 films** it rolls by itself like the "Recently delivered" bar.
 **On a phone it always rolls**, even with 2 or 3 films. You can change these in `site.js` under `films`:
 `rollFrom` (default 5) and `rollOnPhone` (default true).
 
@@ -280,9 +285,14 @@ off it, untick *Show on Featured films* in that project, or use the switch on th
 * **Point at it** with the mouse and it eases to a stop (the cursor ring says **Drag**). Move away and it rolls on.
 * **Drag it** with the mouse, **swipe it** with a finger, or use the trackpad / sideways wheel. It coasts to a stop and then **waits a moment**
   before rolling again, so the film you were reaching for can be tapped. Scrolling the page up and down still works over it.
-* The two **arrow buttons** also show on a rolling strip and step it by about one screen. It never ends: it simply goes round.
+* A rolling strip never ends: it simply goes round.
 * **Keyboard:** Tab to a film and the strip stops and brings it into view; Enter opens it.
 * A click that ends a drag never opens a film by accident.
+
+**The big film at the top of the Films page.** The Films page opens with **one wide, cinematic film** (much larger than the rest, with its
+title on it and a big play button). By default it is the **newest** film. On the **Films** menu page, the card **Big film at the top of the Films
+page** lets you choose: **Automatic** (the newest) or **I choose** and pick any film that is on Featured films. It saves at once; press **Publish** to
+apply it. If the film you picked is later switched off or deleted, the page quietly goes back to the newest one.
 
 **Films (menu)** lists **every** film on the website in two sections:
 * **From projects:** each film you put inside a project shows here **automatically** (name, which project, "film 2 of 5"), with a
@@ -308,11 +318,46 @@ All of this follows the same rule as projects: **Save**, then **Publish**.
 
 ---
 
+## 9c. Behind the Lens and Rental (two more pages in the menu)
+
+Both pages work the same way as the rest: **Save** (or **Save & publish to site**), and **Publish** when you are ready. Nothing is uploaded here.
+**Every picture and icon is only a link**, so the database stays tiny. A link can be:
+
+* a **Google Drive** share link (the file shared as "Anyone with the link: Viewer"), or
+* **any picture on the web**: right-click it on the website and choose **Copy image address**, then paste the address (it starts with `https://`).
+  It is loaded straight from that website, so if they remove it, it disappears from yours. For anything that must last, use Drive.
+
+**Behind the Lens (menu).** One card per person. Cards start **closed** (a short summary) so the page stays short; press **Edit** to open one.
+* **Name, nickname, role, camera tag, quote, About.**
+* **Photos:** the **cut-out** (a PNG with a see-through background) and an optional **backdrop**, plus **Size / Tilt / Left-right / Up-down** to
+  position the cut-out. A small preview shows roughly how it sits (a photo from the web is not drawn in the preview, but it shows on the real site).
+* **Quick facts** (label and answer), **Skills** (separate with commas).
+* **Software** and **Links** (Instagram, Portfolio…): for **each one** choose **Automatic icon** (we match the name, like Photoshop or Instagram),
+  **No icon**, or **My own picture** (Drive link or web address). A link with no address is ignored. Your own icon keeps its own colours.
+* **Email / Phone** (a phone number also gives a Viber button), and **Hide this card on the website** (keeps everything, takes it off the page).
+* **← →** reorder the cards, **Remove** asks first. A **Group photo** under the cards is optional. Up to 12 cards.
+
+**Rental (menu).** The list is on the left, the editor on the right (on a phone the two take turns).
+* The list shows each item's photo, name, short line and labels, with two switches: **Booked** and **Show** (on the website). They save at once.
+  **↑ ↓** change the order inside a category. Search and the category menu narrow the list.
+* **+ New item** or click an item: **Name, Category** (type a new name and a new filter button appears), **Short line**, **Rate** (shown in the item
+  window instead of "Rate on request"), **Description**, **Booked** with **Back on** (e.g. "Dec 30"), **Hide on the website**, a **Label** (owned, suggested…),
+  **Photos** (up to 12; the first is the one on the list; **Paste several links** adds many at once), **What is included** (one per line),
+  **Specs** (label and value), and **Pairs well with** (other items offered as add-ons).
+* **Duplicate** makes a copy to edit. **Delete** is for **owners** only and asks first (it also removes the item from other items' pairings).
+* **Categories and what shows on the page** (a folded card): the order of the filter buttons, an icon for each (or Automatic), **Rename** (its items move with it,
+  or merge into another category by giving that name), and which **labels** show on the website.
+* Up to 400 items.
+
+**The first time.** Your existing crew (`team.js`) and gear (`gear.js`) are copied into the database **once**, by the first build after this update.
+Until then both pages say *"Not copied into the admin yet"*: press **Publish** once and reload. After that the admin is the truth and those two files are no longer read.
+
+---
+
 ## 10. What is NOT in the admin yet
 
-* **Rental items** (adding/removing gear): still edited in `src/content/gear.js` for now. This is the next thing to build.
-* **Team page ("Behind the Lens"), site text, colours, sizes**: still in `src/content/team.js`, `site.js` and
-  `src/styles/01-tweaks.css` (see section 12).
+* **Site text, colours, sizes, the hero, the top-bar words:** still in `src/content/site.js` and `src/styles/01-tweaks.css` (see section 12).
+* The **Behind the Lens** and **Rental** pages are in the admin now (section 9c). `team.js` and `gear.js` are only the **starting copy** and the fallback for a site with no database.
 
 ---
 
@@ -358,9 +403,9 @@ is public (the sign-in page has to be), it is just useless without credentials.
 Open the file, edit, commit, push. Vercel rebuilds by itself.
 
 * **Names, socials, email, phone, hero photo, fonts, camera feel:** `src/content/site.js`
-* **Rental items:** `src/content/gear.js`
-* **Behind the Lens (team page):** `src/content/team.js`
+* **Rental items and Behind the Lens:** use the admin (section 9c). `src/content/gear.js` and `team.js` are only the starting copy, read once by the first build.
 * **Sizes, weights, colours, roundness, brightness:** `src/styles/01-tweaks.css`. Every line says what it does.
+* **The little bell at the left of the top scrolling bar:** `ticker.icon` in `site.js` (`"bell"`; `""` shows the word instead). The words are `ticker.label`.
 * **The little mark before "Latest" / "Cam A":** `marker` in `site.js` (`"none"` default, or `"line"`, `"plus"`, `"slash"`, `"bracket"`).
 * **Hero slideshow photos:** `slideshowPhotos` in `site.js`.
 * **How long each film stays on a project page before the next one slides in:** `autoSeconds` under `films` in `site.js` (default 5, `0` = off).

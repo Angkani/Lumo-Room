@@ -12,7 +12,7 @@ function applySession(j) {
 function authCard(title, sub, children) {
   return h("main", { class: "authwrap" },
     h("div", { class: "authcard" },
-      h("div", { class: "brand" }, h("span", { class: "mark", text: "L" }), h("span", { text: "Lumo Admin" })),
+      brandLine(false),
       h("h1", { text: title }), sub ? h("p", { class: "sub", text: sub }) : null, children,
       h("p", { class: "legal", text: "Private area for the Lumo team. Everything here is logged." })));
 }

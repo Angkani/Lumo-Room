@@ -25,7 +25,7 @@ function drivePick(o) {
   var frame = h("iframe", { class: "dpframe", title: "Picture from the web", tabindex: "-1", hidden: true });
   var box = h("div", { class: "dpv " + (o.aspect || "wide") + (kind === "video" ? " vid" : "") }, img, frame, empty);
   var removeBtn = h("button", { class: "btn sm", type: "button", text: "Remove", onclick: function () { cur = null; input.value = ""; paint(); changed(); } });
-  var root = h("div", { class: "dpick" }, box, h("div", { class: "dpb" }, input, h("div", { class: "row" }, removeBtn, note)));
+  var root = h("div", { class: "dpick" + (o.mini ? " mini" : "") }, box, h("div", { class: "dpb" }, input, h("div", { class: "row" }, removeBtn, note)));
 
   img.addEventListener("error", function () {
     box.classList.add("bad"); note.dataset.pv = "1";

@@ -6,7 +6,8 @@ function renderTeam(){
     var tel=String(m.phone||"").replace(/[^\d+]/g,"");
     var links=(m.links||[]).filter(function(l){return l&&l.url}).map(function(l){
       var u=String(l.url).trim(); if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u="https://"+u;
-      return '<a class="slk" href="'+esc(u)+'" target="_blank" rel="noopener" aria-label="'+esc(l.label)+'">'+bico(l.label)+'<span>'+esc(l.label)+'</span></a>';
+      var ic=l.icon==="none"?"":bico(l.label,l.icon||"");   /* icon "none": the name only; icon "<picture link>": that picture; nothing: the automatic one */
+      return '<a class="slk'+(ic?'':' noi')+'" href="'+esc(u)+'" target="_blank" rel="noopener" aria-label="'+esc(l.label)+'">'+ic+'<span>'+esc(l.label)+'</span></a>';
     }).join("");
     var reach=[];
     if(m.email)reach.push('<div class="cline"><span class="ic">'+ico("mail")+'</span><a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a></div>');

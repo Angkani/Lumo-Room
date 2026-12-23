@@ -1,5 +1,5 @@
 /* LUMO ADMIN: project list and project form. */
-var PL = { items: [], recentNow: [], cats: [], tags: [], q: "", status: "all", loaded: false, sel: "", tab: "site", dev: "desktop", full: {} };
+var PL = { items: [], recentNow: [], cats: [], tags: [], q: "", status: "all", loaded: false, sel: "", tab: "site", dev: "desktop", full: {}, shots: {} };
 
 var STATUS_TXT = { draft: "Draft", published: "Published", archived: "Archived" };
 var RECENT_TXT = { auto: "Auto", always: "Always", never: "Never" };
@@ -86,24 +86,75 @@ function projectPreview(onEdit) {
     }
     var stage = h("div", { class: "pvstage" });
     var frame = h("div", { class: "pvframe" }); frameBox = frame;
+    // Google Sites never allows itself to be shown inside another page, so those start on the snapshot view (a picture Google takes of the site)
+    var mode = /^https:\/\/sites\.google\.com\//i.test(p.galleryUrl) ? "snap" : "live";
+    var snap = h("div", { class: "pvsnap" });
     var width = function () { frame.style.width = PL.dev === "phone" ? "390px" : (PL.dev === "tablet" ? "768px" : "100%"); };
     function load() {
       clear(frame);
       frame.appendChild(h("iframe", { src: "/pv#" + encodeURIComponent(p.galleryUrl), title: "Preview of " + p.title, referrerpolicy: "no-referrer" }));
     }
+    var snapKey = function () { return p.id + ":" + (PL.dev === "phone" ? "m" : "d"); };
+    function showSnapError(msg) {
+      clear(snap);
+      snap.appendChild(h("div", { class: "pvnone" }, h("b", { text: "No snapshot" }), h("p", { class: "hint", text: msg }),
+        h("div", { class: "row" }, S.config.snapshot ? h("button", { class: "btn", type: "button", text: "Try again", onclick: take }) : null, h("button", { class: "btn", type: "button", text: "Open gallery ↗", onclick: function () { openNewTab(p.galleryUrl); } }))));
+    }
+    function paintSnap() {
+      clear(snap);
+      var c = PL.shots[snapKey()];
+      if (c) {
+        snap.appendChild(h("div", { class: "snapimg" + (c.strategy === "mobile" ? " ph" : "") }, h("img", { src: c.shot, alt: "Snapshot of " + p.title })));
+        snap.appendChild(h("div", { class: "row snaprow" }, h("small", { class: "hint", text: "Picture taken " + ago(c.takenAt) + " (" + (c.strategy === "mobile" ? "phone" : "desktop") + " view). It is a screenshot, not the live site." }), h("span", { class: "grow" }), h("button", { class: "btn sm", type: "button", text: "Take a new one", onclick: take })));
+      } else if (!S.config.snapshot) {
+        snap.appendChild(h("div", { class: "pvnone" }, h("b", { text: "Snapshots are not turned on yet" }),
+          h("p", { class: "hint", text: "Google Sites cannot be shown live inside this page. With a free Google key the admin can show a picture of the site instead. The steps are in README-SETUP, part 10 (about 5 minutes, once)." }),
+          h("button", { class: "btn", type: "button", text: "Open gallery ↗", onclick: function () { openNewTab(p.galleryUrl); } })));
+      } else {
+        snap.appendChild(h("div", { class: "pvnone" }, h("b", { text: "Show this site as a picture" }),
+          h("p", { class: "hint", text: "This website cannot be shown live inside another page. Press the button and Google opens it for us and sends back a screenshot. It takes about 20 to 40 seconds." }),
+          h("button", { class: "btn primary", type: "button", text: "Take a snapshot", onclick: take })));
+      }
+    }
+    function take() {
+      var key = snapKey(), strategy = PL.dev === "phone" ? "mobile" : "desktop";
+      clear(snap);
+      snap.appendChild(h("div", { class: "pvidle" }, h("div", { class: "pvico", "aria-hidden": "true" }, h("i"), h("i"), h("i")), h("b", { text: "Google is opening the website…" }), h("p", { class: "hint", text: "This takes 20 to 40 seconds. You can keep working; it will be here when it is ready." })));
+      api("projects.shot", { id: p.id, strategy: strategy }).then(function (j) {
+        if (j.ok) {
+          var keys = Object.keys(PL.shots); if (keys.length >= 10) delete PL.shots[keys[0]];   // kept in this page's memory only, never saved anywhere
+          PL.shots[key] = { shot: j.shot, takenAt: j.takenAt, strategy: j.strategy };
+        }
+        if (!snap.isConnected || key !== snapKey()) return;   // they moved to another project meanwhile: the picture is kept for when they come back
+        if (j.ok) paintSnap(); else showSnapError(j.message || "Could not take the snapshot.");
+      });
+    }
     var seg = h("div", { class: "seg", role: "group", "aria-label": "Preview width" });
     [["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]].forEach(function (d) {
       var b = h("button", { class: "sg" + (PL.dev === d[0] ? " on" : ""), type: "button", "aria-pressed": PL.dev === d[0] ? "true" : "false", text: d[1], onclick: function () {
         PL.dev = d[0]; [].forEach.call(seg.children, function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); }); width();
+        if (mode === "snap") paintSnap();
       } });
       seg.appendChild(b);
     });
-    width(); load();
-    stage.appendChild(frame);
+    var modeSeg = h("div", { class: "seg", role: "group", "aria-label": "Preview type" });
+    var reloadBtn = h("button", { class: "btn ghost", type: "button", text: "Reload", onclick: load });
+    var hint = h("small", { class: "hint" });
+    function setMode(m, first) {
+      mode = m;
+      [].forEach.call(modeSeg.children, function (x) { var on = x.getAttribute("data-m") === m; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+      clear(stage);
+      if (m === "live") { stage.appendChild(frame); if (!frame.firstChild) load(); }
+      else { stage.appendChild(snap); paintSnap(); }
+      reloadBtn.hidden = m !== "live";
+      hint.textContent = m === "live" ? "This is the real gallery website. If it stays blank or says “refused to connect”, that site does not allow being shown inside another page (Google Sites never does). Switch to Snapshot, or use Open gallery." : "A picture of the site taken by Google, so it can be old. Use “Take a new one” after the site changes.";
+    }
+    [["live", "Live"], ["snap", "Snapshot"]].forEach(function (m) { modeSeg.appendChild(h("button", { class: "sg", type: "button", "data-m": m[0], "aria-pressed": "false", text: m[1], onclick: function () { setMode(m[0]); } })); });
+    width();
+    setMode(mode, true);
     return h("div", { class: "pvgal" },
-      h("div", { class: "pvbar" }, seg, h("button", { class: "btn ghost", type: "button", text: "Reload", onclick: load }), h("span", { class: "grow" }), h("small", { class: "pvurl", text: p.galleryUrl.replace(/^https:\/\//, "") })),
-      stage,
-      h("small", { class: "hint", text: "This is the real gallery website. If it stays blank or says “refused to connect”, that site does not allow being shown inside another page. Use Open gallery instead." }));
+      h("div", { class: "pvbar" }, modeSeg, seg, reloadBtn, h("span", { class: "grow" }), h("small", { class: "pvurl", text: p.galleryUrl.replace(/^https:\/\//, "") })),
+      stage, hint);
   }
   function detailsPane(p, token) {
     var box = h("div", { class: "pvdet" }, h("p", { class: "sub", text: "Loading…" }));
@@ -285,6 +336,8 @@ function viewProjectList(host) {
     PL.items = j.projects; PL.recentNow = j.recentNow || []; PL.cats = j.categories; PL.tags = j.tags; PL.loaded = true; PL.full = {};
     var cur = find(PL.sel); if (!cur) PL.sel = "";
     paint();
+    // on a big monitor the right half would be an empty box: open the first project there so the space is used (nothing is loaded from Google, a Google Sites project waits for "Take a snapshot")
+    if (!cur && window.innerWidth >= 1500 && PL.items.length && !PL.autoDone) { PL.autoDone = true; var first = PL.items[0]; select(first); return; }
     if (cur && wide()) { if (!pv.current() || pv.current().id !== cur.id) pv.show(cur); else pv.refresh(cur); }
   });
 }
@@ -346,7 +399,7 @@ function viewProjectForm(host, id) {
     var badge = on(h("input", { type: "text", maxlength: "24", value: p ? p.badge : "", placeholder: "Optional. Default is “New album” (or “Highlights”)" }));
 
     var err = h("p", { class: "err", role: "alert" });
-    var form = h("form", { class: "pform", novalidate: true });
+    var form = h("form", { class: "pform cols", novalidate: true });
 
     function collect(statusOverride) {
       return {
@@ -404,8 +457,8 @@ function viewProjectForm(host, id) {
       field("What was included", tags, "Separate with commas, up to 8. Example: Photo, Film.", "tags"), taglist,
       field("Short story", blurb, "", "blurb"),
       field("Link to the full gallery", gallery, "The “Open full gallery” button. Leave empty to show “coming soon”.", "galleryUrl")));
-    form.appendChild(h("section", { class: "card" }, h("h2", { text: "Photos" }), photoBox, h("div", { class: "field", "data-field": "photos" }, h("small", { class: "ferr", role: "alert" })), h("div", { class: "field", "data-field": "cover" }, h("small", { class: "ferr", role: "alert" }))));
-    form.appendChild(h("section", { class: "card" }, h("h2", { text: "Films" }), filmBox.el));
+    form.appendChild(h("section", { class: "card full" }, h("h2", { text: "Photos" }), photoBox, h("div", { class: "field", "data-field": "photos" }, h("small", { class: "ferr", role: "alert" })), h("div", { class: "field", "data-field": "cover" }, h("small", { class: "ferr", role: "alert" }))));
+    form.appendChild(h("section", { class: "card full" }, h("h2", { text: "Films" }), filmBox.el));
     form.appendChild(h("section", { class: "card" }, h("h2", { text: "Where it shows" }),
       field("Status", status, "Only Published projects reach the website. Changes go live when you press Publish.", "status"),
       h("div", { class: "field", "data-field": "recent" }, h("span", { class: "lbl", text: "Recently delivered bar" }), h("div", { class: "radios" }, recentRadios), h("small", { class: "ferr", role: "alert" })),

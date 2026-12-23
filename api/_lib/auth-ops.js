@@ -15,7 +15,7 @@ export const meView = (u) => ({
 });
 
 export function publicConfig() {
-  return { drive: !!(process.env.GOOGLE_API_KEY || "").trim(), publish: !!(process.env.VERCEL_DEPLOY_HOOK_URL || "").trim(), previews: !!(process.env.MEDIA_SECRET || "").trim() };
+  return { drive: !!(process.env.GOOGLE_API_KEY || "").trim(), publish: !!(process.env.VERCEL_DEPLOY_HOOK_URL || "").trim(), previews: !!(process.env.MEDIA_SECRET || "").trim(), snapshot: !!(process.env.PAGESPEED_API_KEY || "").trim() };
 }
 
 let dummy = null; // used so an unknown email takes the same time as a wrong password

@@ -24,6 +24,8 @@ var GL_EXTRA={
  box:'<rect x="6" y="9" width="20" height="14" rx="2"/><path d="M6 14h20M13 9v14"/>'
 };
 function catIcon(c){
+  var ci=(CONFIG.rental&&CONFIG.rental.catIcons)||{};
+  if(ci[c]&&GL_EXTRA[ci[c]])return GL_EXTRA[ci[c]];            /* a glyph picked in the admin for this category */
   var n=String(c||"").toLowerCase();
   var map=[["drone accessor","prop"],["drone","drone"],["trigger","trigger"],["remote","trigger"],["flash","flash"],["speedl","flash"],["batter","power"],["power","power"],["lens","lens"],["camera","camera"],["modif","umbrella"],["light","light"],["audio","audio"],["mic","audio"],["sound","audio"],["support","support"],["stabil","support"],["tripod","support"],["grip","support"]];
   for(var i=0;i<map.length;i++)if(n.indexOf(map[i][0])>-1)return GL_EXTRA[map[i][1]];
@@ -135,7 +137,7 @@ function openGear(id,keep){
   $("#mcard").innerHTML='<button class="x" type="button" id="mClose" aria-label="Close">&times;</button>'+media+
     '<div class="mbody"><div class="eyebrow">'+esc(g.cat)+'</div><h2 id="mTitle" style="font-size:clamp(28px,3.6vw,40px)">'+esc(g.name)+'</h2>'+
     '<p>'+esc(g.spec)+'</p>'+(gearFree(g)?'':'<span class="gstat">'+gearNote(g)+'</span>')+(g.desc?'<p style="color:var(--fg)">'+esc(g.desc)+'</p>':'')+sp+inc+pr+
-    '<div class="gfoot"><span class="note" style="font-size:14px">Rate on request</span>'+addBtn(g.id,"gadd",false,true)+'</div></div>';
+    '<div class="gfoot"><span class="note" style="font-size:14px">'+(g.rate?esc(g.rate):'Rate on request')+'</span>'+addBtn(g.id,"gadd",false,true)+'</div></div>';
   if(ph.length){
     var im=$("#gImg");
     var th=$("#gThumbs");

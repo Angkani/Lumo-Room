@@ -1,8 +1,8 @@
 # Lumo Room website
 
-A fast static website (Home, Rental, Catalog, Behind the Lens) plus a private **admin page** for the team and a few
+A fast static website (Home, Rental, Catalog, Films, Behind the Lens) plus a private **admin page** for the team and a few
 small server handlers. It deploys on **Vercel** from **GitHub**. Google Drive stores the photos. **MongoDB Atlas** stores the
-project records, team accounts and the activity log (no photos).
+project records, films, brands, the crew page, rental gear, team accounts and the activity log (text and links only, no photos).
 
 > **Keep the GitHub repository PRIVATE.** The site hides things from visitors, not from people who can open your repo.
 
@@ -22,7 +22,7 @@ src/
                   projects.js (starting import / fallback only. Use /admin for projects)
   styles/         01-tweaks.css = EASY TWEAKS (sizes, weights, colours, camera feel); the rest is design
   engine/         the code that runs the public site (13 small files)
-  admin/          the admin page (sign-in, projects, films, brands, team, activity) + pv.* (the sandboxed gallery/logo preview frame, served at /pv)
+  admin/          the admin page (sign-in, projects, films, brands, Behind the Lens, rental, team, activity) + pv.* (the sandboxed gallery/logo preview frame, served at /pv)
   scripts/boot.js theme + fonts start-up
   index.html      the public page template
 static/           copied as-is: icons/, 404.html, favicon, fonts

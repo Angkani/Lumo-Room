@@ -147,7 +147,7 @@ function filmsEditor(F, dirty, titleOf) {
 }
 
 /* ---------------------------------------------------------------- films without a project */
-var FLM = { items: [], proj: [], loaded: false };
+var FLM = { items: [], proj: [], loaded: false, top: "" };
 
 function viewFilmList(host) {
   var main = h("div", {});
@@ -159,15 +159,50 @@ function viewFilmList(host) {
     var tok = f.thumbTok || f.tok;
     return h("span", { class: "pthumb" }, tok ? h("img", { src: previewSrc(tok, 200), alt: "", loading: "lazy", onerror: function (e) { e.target.classList.add("bad"); } }) : h("span", { class: "noimg", text: "No preview" }));
   }
+  /* the big film at the top of the website's Films page: the newest one by itself, or one the team picks */
+  function topCard() {
+    var cands = [];
+    FLM.items.forEach(function (f) { if (f.status === "published") cands.push({ id: f.video, name: f.title, from: "Own film" }); });
+    FLM.proj.forEach(function (f) { if (f.feature && f.projectStatus === "published") cands.push({ id: f.id, name: f.title || (f.count > 1 ? f.projectTitle + " · Film " + (f.index + 1) : f.projectTitle), from: f.projectTitle }); });
+    var picked = !!FLM.top && cands.some(function (c) { return c.id === FLM.top; });
+    var missing = !!FLM.top && !picked; // chosen once, but that film is hidden or gone now: the website falls back to the newest
+    var sel = h("select", { "aria-label": "Film for the top of the Films page" });
+    cands.forEach(function (c) { sel.appendChild(h("option", { value: c.id, text: c.name + "  ·  " + c.from })); });
+    if (picked) sel.value = FLM.top;
+    var seg = h("div", { class: "seg", role: "group", "aria-label": "Top film" });
+    var note = h("small", { class: "hint", role: "status" });
+    function save(video, btnLike) {
+      if (btnLike) btnLike.disabled = true;
+      api("films.top", { video: video }).then(function (j) {
+        if (btnLike) btnLike.disabled = false;
+        if (!j.ok) { toast(j.message || "Could not save.", "bad"); return; }
+        FLM.top = j.top; toast(video ? "Saved. That film will be the big one after you publish." : "Saved. The newest film will be the big one after you publish.", "ok"); refreshPublish(); paint();
+      });
+    }
+    [["auto", "Automatic", "The newest film"], ["pick", "I choose", "Pick a film"]].forEach(function (m) {
+      var on = m[0] === "pick" ? (picked || missing) : !FLM.top;
+      var b = h("button", { type: "button", class: "sg" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", text: m[1], onclick: function (e) {
+        if (m[0] === "auto") { if (FLM.top) save("", e.currentTarget); }
+        else if (cands.length) { if (!picked) save(cands[0].id, e.currentTarget); }
+        else toast("There is no film to pick yet. Add one first.", "warn");
+      } });
+      seg.appendChild(b);
+    });
+    sel.addEventListener("change", function () { save(sel.value, sel); });
+    note.textContent = FLM.top ? (picked ? "This film is shown big at the top of the Films page, whatever its date." : "The film you chose is hidden or removed, so the website shows the newest film for now. Pick another one.") : "The most recent film is shown big at the top of the Films page. Pick “I choose” to put a specific film there instead.";
+    return h("section", { class: "card topcard" }, h("h3", { text: "Big film at the top of the Films page" }), seg, (picked || missing) && cands.length ? h("div", { class: "topsel" }, sel) : null, note);
+  }
   function paint() {
     clear(main);
     var own = FLM.items, pf = FLM.proj;
     var onSite = own.filter(function (f) { return f.status === "published"; }).length + pf.filter(function (f) { return f.feature && f.projectStatus === "published"; }).length;
     main.appendChild(h("p", { class: "sub", text: onSite + (onSite === 1 ? " film is" : " films are") + " on Featured films right now (after the next publish)." }));
 
+    main.appendChild(topCard());
+
     // 1) films that belong to no project
     main.appendChild(h("h2", { class: "sech", text: "Not part of a project" }));
-    var l1 = h("div", { class: "plist" });
+    var l1 = h("div", { class: "plist cols" });
     if (!own.length) l1.appendChild(h("div", { class: "empty" }, h("p", { text: "None yet. Use this for a showreel, a brand film or behind the scenes." }), h("a", { class: "btn primary", href: "#/films/new", text: "Add a film" })));
     own.forEach(function (f) {
       l1.appendChild(h("a", { class: "prow frow", href: "#/films/" + f.id },
@@ -182,7 +217,7 @@ function viewFilmList(host) {
     // 2) films inside projects: edited with the project, switched on or off here
     main.appendChild(h("h2", { class: "sech", text: "From projects" }));
     main.appendChild(h("p", { class: "hint", text: "These are added automatically when you put a film in a project. Use the switch to keep one off Featured films (it stays on its project page). To change the file, name or thumbnail, open the project." }));
-    var l2 = h("div", { class: "plist" });
+    var l2 = h("div", { class: "plist cols" });
     if (!pf.length) l2.appendChild(h("div", { class: "empty" }, h("p", { text: "No project has a film yet. Open a project and add one in its Films card." })));
     pf.forEach(function (f) {
       var live = f.projectStatus === "published";
@@ -209,7 +244,7 @@ function viewFilmList(host) {
   if (FLM.loaded) paint(); else main.appendChild(h("p", { class: "sub", text: "Loading…" }));
   api("films.list").then(function (j) {
     if (!j.ok) { clear(main); main.appendChild(h("p", { class: "err", text: j.message || "Could not load films." })); return; }
-    FLM.items = j.films; FLM.proj = j.fromProjects || []; FLM.loaded = true; paint();
+    FLM.items = j.films; FLM.proj = j.fromProjects || []; FLM.top = j.top || ""; FLM.loaded = true; paint();
   });
 }
 
