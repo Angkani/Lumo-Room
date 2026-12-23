@@ -45,6 +45,23 @@ function h(tag, attrs) {
   if (late !== null) el.value = late;
   return el;
 }
+/* Icons. Thin, rounded, one stroke weight: they take the colour of the text around them. Built with createElementNS (never an HTML string). */
+var AIC = {
+  up: "M7 14.5l5-5 5 5", down: "M7 9.5l5 5 5-5", left: "M14.5 7l-5 5 5 5", right: "M9.5 7l5 5-5 5",
+  x: "M7.5 7.5l9 9M16.5 7.5l-9 9", ext: "M8 16l8-8M9.5 8H16v6.5", plus: "M12 5.5v13M5.5 12h13",
+  star: "M12 4.9l2 4.3 4.7.6-3.4 3.3.8 4.7L12 15.5l-4.1 2.3.8-4.7-3.4-3.3 4.7-.6z",
+  crop: "M8 4.5V15a1.5 1.5 0 0 0 1.5 1.5H20M4 8h10.5A1.5 1.5 0 0 1 16 9.5V20"
+};
+function aic(name, size) {
+  var NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "aic aic-" + name); s.setAttribute("aria-hidden", "true"); s.setAttribute("focusable", "false");
+  if (size) { s.setAttribute("width", String(size)); s.setAttribute("height", String(size)); }
+  p.setAttribute("d", AIC[name] || ""); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.7"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round");
+  s.appendChild(p);
+  return s;
+}
+/* a button whose label starts with the drawn plus icon */
+function withPlus(btn) { if (!btn.querySelector(".aic-plus")) btn.insertBefore(aic("plus", 16), btn.firstChild); return btn; }
 function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 function mount(node) { clear(root); root.className = ""; root.appendChild(node); }
 
@@ -120,7 +137,14 @@ function showFieldErrors(form, fields) {
 
 function dialog(build, cls) {
   var dlg = h("dialog", { class: "dlg" + (cls ? " " + cls : "") });
-  var close = function (v) { dlg.close(); if (dlg.parentNode) dlg.parentNode.removeChild(dlg); dlg._done && dlg._done(v); };
+  var shut = false;
+  // the answer is given at once; the window itself fades and shrinks away for a moment before it is removed
+  var close = function (v) {
+    if (shut) return; shut = true;
+    dlg._done && dlg._done(v);
+    var gone = function () { try { dlg.close(); } catch (e) { /* already closed */ } if (dlg.parentNode) dlg.parentNode.removeChild(dlg); };
+    if (typeof REDUCED !== "undefined" && REDUCED) gone(); else { dlg.classList.add("closing"); setTimeout(gone, 210); }
+  };
   dlg.appendChild(build(close));
   dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(false); });
   document.body.appendChild(dlg);

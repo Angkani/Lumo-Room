@@ -70,7 +70,7 @@ function route() {
   S.dirty = false;
   [].forEach.call(document.querySelectorAll(".nav a"), function (a) { var r = a.getAttribute("data-r").slice(1); a.classList.toggle("on", hash === r || hash.indexOf(r + "/") === 0); });
   // each screen gets its own box: a slow screen that finishes loading after the person moved on writes into a box nobody sees any more
-  viewHost.classList.toggle("wide", hash === "/projects"); closeMenu(false); var page = h("div", { class: "page" + (hash === "/settings" || hash === "/account" ? " cards" : "") }); clear(viewHost); viewHost.appendChild(page); fn(page); window.scrollTo(0, 0);
+  viewHost.classList.toggle("wide", hash === "/projects"); closeMenu(false); var page = h("div", { class: "page" + (hash === "/settings" || hash === "/account" ? " cards" : "") }); var again = S.shownHash === hash; S.shownHash = hash; clear(viewHost); viewHost.appendChild(page); fn(page); if (!again) stagger(page); window.scrollTo(0, 0); requestAnimationFrame(moveNavMarker);
 }
 
 var lastHash = location.hash;

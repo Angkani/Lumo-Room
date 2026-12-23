@@ -17,7 +17,7 @@ function buildBrands(host, brands, base) {
   var list = h("div", { class: "blist" });
   var err = h("p", { class: "err", role: "alert" });
   var form = h("form", { class: "pform", novalidate: true, onsubmit: function (e) { e.preventDefault(); } });
-  var addBtn = h("button", { class: "btn", type: "button", text: "+ Add a brand", onclick: function () {
+  var addBtn = h("button", { class: "btn", type: "button", text: "Add a brand", onclick: function () {
     if (rows.length >= 40) { toast("That is the most the strip can hold (40).", "warn"); return; }
     var r = makeRow({}); rows.push(r); paint(); dirty(); r.name.focus();
   } });
@@ -31,8 +31,8 @@ function buildBrands(host, brands, base) {
     r.url = h("input", { type: "text", maxlength: "500", value: b.url || "", placeholder: "https://…  (optional, makes the logo a link)", "aria-label": "Brand link" });
     r.url.addEventListener("input", dirty);
     r.num = h("span", { class: "bnum" });
-    r.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move earlier", text: "←", onclick: function () { var i = rows.indexOf(r); if (i > 0) { rows.splice(i, 1); rows.splice(i - 1, 0, r); paint(); dirty(); } } });
-    r.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move later", text: "→", onclick: function () { var i = rows.indexOf(r); if (i < rows.length - 1) { rows.splice(i, 1); rows.splice(i + 1, 0, r); paint(); dirty(); } } });
+    r.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move earlier", onclick: function () { var i = rows.indexOf(r); if (i > 0) { rows.splice(i, 1); rows.splice(i - 1, 0, r); flip(list, paint); dirty(); } } }, aic("up"));
+    r.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move later", onclick: function () { var i = rows.indexOf(r); if (i < rows.length - 1) { rows.splice(i, 1); rows.splice(i + 1, 0, r); flip(list, paint); dirty(); } } }, aic("down"));
     r.rm = h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: function () { rows.splice(rows.indexOf(r), 1); paint(); dirty(); } });
     r.ferr = h("small", { class: "ferr", role: "alert" });
     r.el = h("div", { class: "field brow", "data-field": "" },
@@ -103,7 +103,7 @@ function buildBrands(host, brands, base) {
   paint();
 
   form.appendChild(list);
-  form.appendChild(h("div", { class: "row" }, addBtn, h("small", { class: "hint", text: "Up to 40." })));
+  form.appendChild(h("div", { class: "row" }, withPlus(addBtn), h("small", { class: "hint", text: "Up to 40." })));
   host.appendChild(h("div", { class: "head" }, h("div", {}, h("h1", { text: "Brands" }), h("p", { class: "sub", text: "The rolling logo strip above the footer: brands you worked with. Use the arrows to set the order." }))));
   host.appendChild(h("section", { class: "card" }, h("h3", { text: "Tips for logos" }),
     h("p", { class: "hint", text: "Use a PNG with a transparent background, wide and simple (about 600 px across). Two ways to add it. From Google Drive: upload it and share it as “Anyone with the link: Viewer”, then paste the link. Or from the web: on any website right-click the logo, choose “Copy image address”, and paste that here. The website shows every logo in one soft colour so they sit together; only the one-colour shape matters." })));

@@ -102,9 +102,10 @@ export async function opRentalRenameCat(ctx, b) {
   if (from === to) return {};
   let n = 0;
   for (const g of await allGear(db)) if (g.cat === from) { await db.collection("gear").updateOne({ _id: g._id }, { $set: { cat: to, updatedAt: new Date(), updatedBy: who(user) } }); n++; }
-  if (!n) throw new Fail(404, "not_found", "No item is in that category any more. Reload the page.");
   const s = (await db.collection("settings").findOne({ _id: "site" })) || {};
   const r = rentalOf(s);
+  // a category the person added that has no item yet can be renamed too
+  if (!n && !r.catOrder.includes(from)) throw new Fail(404, "not_found", "That category is not there any more. Reload the page.");
   const catOrder = [];
   for (const c of r.catOrder) { const x = c === from ? to : c; if (!catOrder.includes(x)) catOrder.push(x); }
   const catIcons = { ...r.catIcons };

@@ -471,3 +471,132 @@ img.cc{position:absolute;max-width:none;object-fit:fill}
 .snaprow{padding:8px 12px;margin:0;border-top:1px solid var(--line);background:#fff}
 .topcard .seg{margin:4px 0 10px}
 .topsel{max-width:560px;margin:0 0 8px}
+
+/* ===== modern icons (drawn by aic() in 01-core.js; they take the colour of the button) ===== */
+.aic{display:block;flex:none;transition:transform .3s var(--ease)}
+/* a button that is only an icon always has an aria-label (that is its name); buttons with words next to the icon have none */
+.btn[aria-label]:has(>.aic:only-child){width:32px;height:32px;padding:0;border-radius:9px}
+.btn.sm[aria-label]:has(>.aic:only-child){width:30px;height:30px;border-radius:9px}
+.btn:not(:disabled):hover>.aic-up{transform:translateY(-2px)}
+.btn:not(:disabled):hover>.aic-down{transform:translateY(2px)}
+.btn:not(:disabled):hover>.aic-left{transform:translateX(-2px)}
+.btn:not(:disabled):hover>.aic-right{transform:translateX(2px)}
+.btn:not(:disabled):hover>.aic-ext{transform:translate(2px,-2px)}
+.btn:not(:disabled):hover>.aic-x{transform:rotate(90deg)}
+.btn:not(:disabled):hover>.aic-plus{transform:rotate(90deg)}
+.btn.back{gap:4px;padding-left:10px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tbtns button{display:grid;place-items:center;padding:0;color:var(--ink);transition:background-color .2s var(--ease),transform .2s var(--ease),color .2s}
+.tbtns button:hover{background:#fff;transform:translateY(-1px) scale(1.06)}
+.tbtns button:active{transform:scale(.94)}
+.tbtns .x:hover{background:var(--bad);color:#fff}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.mi .aic{color:var(--mut)}
+.rmv .btn.sm,.rmv .btn.sm[aria-label]:has(>.aic:only-child){width:30px;height:24px;padding:0;border-radius:7px}
+.addchip button{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%}
+.addchip button:hover{background:rgba(23,21,15,.1)}
+
+/* the logo field of a software or link */
+.icf{display:grid;gap:8px}
+.icf.off .dpick{opacity:.45;filter:grayscale(1);pointer-events:none}
+.icf .dpick{transition:opacity .3s var(--ease),filter .3s var(--ease)}
+.field .noico,.noico{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;color:var(--mut);width:max-content;transition:color .2s}
+.noico:hover{color:var(--ink)}
+.noico input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:34px;height:20px;margin:0;border-radius:999px;background:#CFCAB8;cursor:pointer;transition:background-color .3s var(--ease)}
+.noico input::before{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .3s var(--ease)}
+.noico input:checked{background:var(--gold)}
+.noico input:checked::before{transform:translateX(14px)}
+
+/* the rental category helpers */
+.addcat{display:grid;gap:4px;margin:12px 0 6px;padding:12px;border:1px dashed #D4CEBB;border-radius:10px;background:#FCFBF7}
+.addrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.cnote{display:flex;align-items:center;gap:8px;min-height:24px}
+.cnote .btn.sm[aria-label]:has(>.aic:only-child){width:24px;height:24px;border-radius:7px}
+.addcat .err{margin:0}
+.addcat .err:empty{display:none}
+@media(max-width:700px){.addrow{grid-template-columns:1fr}}
+.catchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer;transition:background-color .2s var(--ease),border-color .2s var(--ease),color .2s,transform .2s var(--ease)}
+.cchip:hover{border-color:var(--gold);transform:translateY(-1px)}
+.cchip:active{transform:scale(.96)}
+.cchip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.cchip.new{border-style:dashed;color:var(--gold-d)}
+
+/* ===== MOTION: one easing, a few durations, everywhere. Reduced-motion people get none of it (see the end). ===== */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes leave{to{opacity:0;transform:scale(.97)}}
+@keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes dlgOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes bdIn{from{opacity:0}to{opacity:1}}
+@keyframes bdOut{to{opacity:0}}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+
+/* buttons: a soft lift on hover, a press on click */
+.btn{transition:background-color .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease),box-shadow .3s var(--ease),transform .25s var(--ease),opacity .25s}
+.btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(23,21,15,.09)}
+.btn.primary:not(:disabled):hover{box-shadow:0 6px 16px rgba(23,21,15,.22)}
+.btn:not(:disabled):active{transform:translateY(0) scale(.97);box-shadow:none;transition-duration:.08s}
+.btn.ghost:not(:disabled):hover{box-shadow:none}
+.pmore,.sw,.sw i,.chip{transition:background-color .25s var(--ease),border-color .25s var(--ease),color .25s,transform .25s var(--ease),box-shadow .25s}
+.sw:active i{width:20px}
+.sw.on:active i{transform:translateX(12px)}
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=number],input[type=date],select,textarea{transition:border-color .25s var(--ease),box-shadow .3s var(--ease),background-color .25s}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(165,134,60,.14)}
+.check input{transition:transform .2s var(--ease)}
+.check input:active{transform:scale(.88)}
+a{transition:color .2s}
+
+/* a page: its blocks rise in one after another */
+.page.enter>*:not(.savebar){animation:rise .6s var(--ease) backwards;animation-delay:calc(var(--i,0) * 55ms)}
+
+/* the gold marker in the side menu glides to the page you are on */
+.nav{position:relative}
+.nav a{position:relative;z-index:1;transition:color .25s var(--ease),background-color .25s var(--ease),transform .25s var(--ease)}
+.nav a:not(.on):hover{transform:translateX(2px)}
+.navind{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:8px;background:#2D281B;box-shadow:inset 3px 0 0 var(--gold);transition:transform .55s var(--ease),width .4s var(--ease),height .4s var(--ease),opacity .3s}
+.nav.ind a.on{background:transparent;box-shadow:none}
+
+/* segmented controls and tabs: the dark pill slides to the chosen button */
+.seg.slides,.tabs.slides{position:relative}
+.thumb{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:999px;background:var(--ink);box-shadow:0 2px 8px rgba(23,21,15,.2);transition:transform .45s var(--ease),width .45s var(--ease),height .3s var(--ease),opacity .25s}
+.slides>.sg,.slides>.tab{position:relative;z-index:1;transition:color .3s var(--ease),transform .2s var(--ease)}
+.slides>.sg.on,.slides>.tab.on{background:transparent;color:#fff}
+.slides>.sg:not(.on):hover,.slides>.tab:not(.on):hover{color:var(--ink)}
+.slides>.sg:active,.slides>.tab:active{transform:scale(.95)}
+
+/* cards that open and close (films, crew) grow and shrink instead of jumping */
+.fwrap{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .5s var(--ease),opacity .35s var(--ease)}
+.finner{min-height:0;overflow:hidden;padding:4px;margin:-4px}
+.fitem.shut .fwrap{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .5s var(--ease),opacity .25s var(--ease),visibility 0s linear .5s}
+.fitem.shut .fwrap .fbody{display:block}
+.fitem .fhead{transition:margin-bottom .5s var(--ease)}
+.fitem{transition:border-color .25s var(--ease),box-shadow .3s var(--ease),background-color .25s}
+.fitem:hover{border-color:#D4CEBB}
+
+/* rows and cards that come and go */
+.added{animation:rise .5s var(--ease) backwards}
+.leaving{animation:leave .22s var(--ease) forwards;overflow:hidden;pointer-events:none}
+.prow,.ritem,.ptile,.catrow{transition:border-color .25s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease),transform .3s var(--ease),opacity .3s}
+.prow:hover{transform:translateY(-1px)}
+.ritem:hover{border-color:var(--gold)}
+.reditorbox>*{animation:fadein .35s var(--ease) backwards}
+.reditorbox>.ritemform{animation:rise .5s var(--ease) backwards}
+.pvhead,.pvnone,.pvidle,.pvdet,.snapimg{animation:fadein .4s var(--ease) backwards}
+
+/* dialogs, menus, toasts */
+.dlg[open]{animation:dlgIn .38s var(--ease) backwards}
+.dlg.closing{animation:dlgOut .2s var(--ease) forwards}
+.dlg[open]::backdrop{animation:bdIn .3s var(--ease) backwards}
+.dlg.closing::backdrop{animation:bdOut .2s var(--ease) forwards}
+.toast{animation:toastIn .4s var(--ease) backwards;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.pmenu{animation:menuIn .22s var(--ease) backwards;transform-origin:top right}
+.mi{transition:background-color .2s var(--ease),color .2s,padding-left .2s var(--ease)}
+.mi:hover,.mi:focus-visible{padding-left:14px}
+.savebar{transition:box-shadow .3s var(--ease),background-color .3s}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important;scroll-behavior:auto!important}
+}

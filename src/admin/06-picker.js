@@ -6,6 +6,11 @@
    With web: true (logos) the box also takes the web address of a picture ("Copy image address" on any website). Such a value is a full https:// address with no code. */
 var WEB_ADDR = /^((https?:)?\/\/|[\w-]+(\.[\w-]+)+(:\d+)?\/)/i;
 var GOOGLE_ADDR = /^(https?:)?(\/\/)?([\w-]+\.)*(drive\.google\.com|docs\.google\.com|googleusercontent\.com)(\/|$|\?)/i;
+// an embed snippet pasted as it is (<img src="…"> or Drive's <iframe src="…">) -> just the address inside it; anything else is returned unchanged
+function unwrapEmbed(text) {
+  var m = /<(?:img|iframe)\b[^>]*?\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i.exec(text);
+  return m ? (m[1] || m[2]).replace(/&amp;/g, "&").trim() : text;
+}
 // pasted text that is a picture on the web (not Drive) -> { url } ; text that cannot work -> { error } ; anything else -> null (Drive handles it)
 function webPicture(text) {
   if (/^(data|blob|javascript|file):/i.test(text)) return { error: "That kind of address cannot be used. Right-click the picture on the website and choose “Copy image address” (it starts with https://)." };
@@ -50,7 +55,7 @@ function drivePick(o) {
   function changed() { if (o.onChange) o.onChange(cur); }
 
   function resolve() {
-    var text = input.value.trim();
+    var text = unwrapEmbed(input.value.trim());
     if (!text) return;
     if (o.web) {
       var w = webPicture(text);
@@ -59,7 +64,7 @@ function drivePick(o) {
     }
     note.textContent = "Checking the link…"; note.dataset.pv = "";
     api("photos.resolve", { text: text }).then(function (j) {
-      if (input.value.trim() !== text) return; // they kept typing
+      if (unwrapEmbed(input.value.trim()) !== text) return; // they kept typing
       if (!j.ok) { note.textContent = j.message || "Could not read that link."; return; }
       if (j.folders && j.folders.length) { note.textContent = "That is a folder link. Open the folder in Drive and copy the link of the one file."; return; }
       if (!j.files.length) { note.textContent = "That does not look like a Google Drive link. Links from YouTube and other sites are not supported."; return; }
@@ -76,7 +81,7 @@ function drivePick(o) {
   return {
     el: root, input: input,
     /* what to send to the server: a checked file, or the raw text if they pasted something and have not left the box yet (the server checks it again) */
-    get: function () { var t = input.value.trim(); return t || (cur ? cur.id : ""); },
+    get: function () { var t = unwrapEmbed(input.value.trim()); return t || (cur ? cur.id : ""); },
     cur: function () { return cur; },
     set: function (v) { cur = v && v.id ? { id: v.id, tok: v.tok || "" } : null; input.value = ""; note.textContent = ""; paint(); },
   };

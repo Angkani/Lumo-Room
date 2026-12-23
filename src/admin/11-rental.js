@@ -5,12 +5,10 @@
 var RT = { gear: [], rental: { catOrder: [], showStatus: [], catIcons: {} }, base: "", icons: [], sel: null, q: "", cat: "" };
 var GLYPHS = { camera: "Camera", lens: "Lens", light: "Light panel", flash: "Flash", audio: "Microphone", support: "Stand", drone: "Drone", power: "Battery", trigger: "Trigger", umbrella: "Umbrella", prop: "Propeller", box: "Box" };
 
-/* the categories in the order the website shows them: the saved order first, then the rest as they first appear */
+/* the categories in the order the website shows them: the saved order first (this includes categories added here that have no item yet), then the rest as they first appear */
 function rtCats() {
-  var seen = [];
-  RT.gear.forEach(function (g) { if (g.cat && seen.indexOf(g.cat) < 0) seen.push(g.cat); });
-  var out = RT.rental.catOrder.filter(function (c) { return seen.indexOf(c) > -1; });
-  seen.forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); });
+  var out = RT.rental.catOrder.slice();
+  RT.gear.forEach(function (g) { if (g.cat && out.indexOf(g.cat) < 0) out.push(g.cat); });
   return out;
 }
 function rtItem(key) { return RT.gear.filter(function (g) { return g.key === key; })[0] || null; }
@@ -35,7 +33,9 @@ function buildRental(host, seeded) {
   S.dirty = false;
   host.appendChild(h("div", { class: "head" },
     h("div", {}, h("h1", { text: "Rental" }), h("p", { class: "sub", text: "The gear people can add to a rental list on the website: names, photos, details, what pairs well, and what is booked." })),
-    h("button", { class: "btn primary", type: "button", text: "+ New item", onclick: function () { openItem("new"); } })));
+    h("div", { class: "hbtns" },
+      h("button", { class: "btn", type: "button", onclick: function () { openCats(); } }, aic("plus", 16), "Add a category"),
+      h("button", { class: "btn primary", type: "button", onclick: function () { openItem("new"); } }, aic("plus", 16), "New item"))));
   if (!seeded) {
     host.appendChild(h("section", { class: "card" }, h("h3", { text: "Not copied into the admin yet" }),
       h("p", { class: "hint", text: "The gear you wrote in src/content/gear.js is copied here automatically the next time the site is built. Press Publish once (top right), wait a minute, then reload this page. Or start with an empty list now and add the items by hand." }),
@@ -113,11 +113,11 @@ function buildRental(host, seeded) {
         if (g.status) flags.appendChild(chip(g.status, "soft"));
         var main = h("button", { class: "rmain", type: "button", onclick: function () { openItem(g.key); } }, thumb, h("span", { class: "pmain" }, h("b", { text: g.name }), h("small", { text: g.spec || " " }), flags));
         var siblings = RT.gear.filter(function (x) { return x.cat === g.cat; });
-        var up = h("button", { class: "btn sm", type: "button", "aria-label": "Move " + g.name + " up", text: "↑", disabled: siblings.indexOf(g) === 0, onclick: function () { move(g, -1); } });
-        var down = h("button", { class: "btn sm", type: "button", "aria-label": "Move " + g.name + " down", text: "↓", disabled: siblings.indexOf(g) === siblings.length - 1, onclick: function () { move(g, 1); } });
+        var up = h("button", { class: "btn sm", type: "button", "aria-label": "Move " + g.name + " up", disabled: siblings.indexOf(g) === 0, onclick: function () { move(g, -1); } }, aic("up"));
+        var down = h("button", { class: "btn sm", type: "button", "aria-label": "Move " + g.name + " down", disabled: siblings.indexOf(g) === siblings.length - 1, onclick: function () { move(g, 1); } }, aic("down"));
         var bk = h("span", { class: "rsw" }, h("small", { text: "Booked" }), sw(g.booked, "Booked: " + g.name, function (b) { quick(g, { booked: !g.booked, until: g.booked ? "" : g.until }, b); }));
         var sh = h("span", { class: "rsw" }, h("small", { text: "Show" }), sw(!g.hidden, "Show on the website: " + g.name, function (b) { quick(g, { hidden: !g.hidden }, b); }));
-        listHost.appendChild(h("div", { class: "prow ritem" + (RT.sel === g.key ? " sel" : "") + (g.hidden ? " off" : "") }, main, h("div", { class: "racts" }, bk, sh, h("span", { class: "rmv" }, up, down))));
+        listHost.appendChild(h("div", { class: "prow ritem" + (RT.sel === g.key ? " sel" : "") + (g.hidden ? " off" : ""), "data-key": g.key }, main, h("div", { class: "racts" }, bk, sh, h("span", { class: "rmv" }, up, down))));
       });
     });
     if (!shown) listHost.appendChild(h("div", { class: "empty" }, h("p", { text: RT.gear.length ? "Nothing matches your search." : "No gear yet. Press “+ New item” to add the first one." })));
@@ -125,7 +125,15 @@ function buildRental(host, seeded) {
   }
 
   /* ---------------------------------------------------------------- categories and display */
-  function paintCats() {
+  function openCats() {
+    var d = catHost.querySelector("details");
+    if (d && !d.open) d.open = true;
+    var i = catHost.querySelector(".addcat input");
+    if (d) d.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (i) setTimeout(function () { i.focus({ preventScroll: true }); }, 320);
+  }
+  function paintCats(keepOpen) {
+    var was = catHost.querySelector("details"); if (was && was.open) keepOpen = true;
     clear(catHost);
     var order = rtCats(), icons = {}, labels = [], seenL = {};
     Object.keys(RT.rental.catIcons).forEach(function (k) { icons[k] = RT.rental.catIcons[k]; });
@@ -135,21 +143,29 @@ function buildRental(host, seeded) {
     var err = h("p", { class: "err", role: "alert" });
     var changed = false;
     function mark() { changed = true; saveBtn.disabled = false; }
+    function glyphSelect(label) {
+      var sel = h("select", { "aria-label": label }, h("option", { value: "", text: "Automatic icon" }));
+      RT.icons.forEach(function (k) { sel.appendChild(h("option", { value: k, text: GLYPHS[k] || k })); });
+      return sel;
+    }
     function paint() {
       clear(body);
       order.forEach(function (c, i) {
         var n = RT.gear.filter(function (g) { return g.cat === c; }).length;
-        var sel = h("select", { "aria-label": "Icon for " + c }, h("option", { value: "", text: "Automatic icon" }));
-        RT.icons.forEach(function (k) { sel.appendChild(h("option", { value: k, text: GLYPHS[k] || k })); });
+        var sel = glyphSelect("Icon for " + c);
         sel.value = icons[c] || "";
         sel.addEventListener("change", function () { if (sel.value) icons[c] = sel.value; else delete icons[c]; mark(); });
-        body.appendChild(h("div", { class: "catrow" },
-          h("span", { class: "cname" }, h("b", { text: c }), h("small", { text: n + " item" + (n === 1 ? "" : "s") })), sel,
-          h("button", { class: "btn sm", type: "button", "aria-label": "Move " + c + " earlier", text: "↑", disabled: i === 0, onclick: function () { order.splice(i, 1); order.splice(i - 1, 0, c); mark(); paint(); } }),
-          h("button", { class: "btn sm", type: "button", "aria-label": "Move " + c + " later", text: "↓", disabled: i === order.length - 1, onclick: function () { order.splice(i, 1); order.splice(i + 1, 0, c); mark(); paint(); } }),
+        var rm = n ? null : h("button", { class: "btn sm danger", type: "button", "aria-label": "Remove the empty category " + c, onclick: function () {
+          order.splice(order.indexOf(c), 1); delete icons[c]; mark();
+          var row = rm.closest(".catrow"); leave(row, paint);
+        } }, aic("x"));
+        body.appendChild(h("div", { class: "catrow", "data-cat": c },
+          h("span", { class: "cname" }, h("b", { text: c }), h("span", { class: "cnote" }, h("small", { text: n ? n + " item" + (n === 1 ? "" : "s") : "No items yet, so it is not on the website" }), rm)), sel,
+          h("button", { class: "btn sm", type: "button", "aria-label": "Move " + c + " earlier", disabled: i === 0, onclick: function () { order.splice(i, 1); order.splice(i - 1, 0, c); mark(); flip(body, paint); } }, aic("up")),
+          h("button", { class: "btn sm", type: "button", "aria-label": "Move " + c + " later", disabled: i === order.length - 1, onclick: function () { order.splice(i, 1); order.splice(i + 1, 0, c); mark(); flip(body, paint); } }, aic("down")),
           h("button", { class: "btn sm", type: "button", text: "Rename", onclick: function () { renameCat(c); } })));
       });
-      if (!order.length) body.appendChild(h("small", { class: "hint", text: "Categories appear here as soon as an item has one." }));
+      if (!order.length) body.appendChild(h("small", { class: "hint", text: "No categories yet. Add one above, or type a new one when you add an item." }));
       if (labels.length > 1) {
         body.appendChild(h("h4", { class: "sub4", text: "Which labels show on the website" }));
         var row = h("div", { class: "lblrow" });
@@ -162,19 +178,48 @@ function buildRental(host, seeded) {
         body.appendChild(h("small", { class: "hint", text: "Untick a label to keep those items off the website (they stay here). Items with no label always show." }));
       }
     }
-    var saveBtn = h("button", { class: "btn", type: "button", text: "Save categories", disabled: true, onclick: function () {
+    // saves the whole card (order, icons, labels), used by "Save categories" and by "Add category"
+    function persist(btn, ok, fail) {
       err.textContent = "";
       var all = labels.every(function (l) { return shownL.indexOf(l) > -1; });
-      busy(saveBtn, true, "Saving…");
+      btn.disabled = true;
       api("rental.settings", { base: RT.base, settings: { catOrder: order, showStatus: all ? [] : shownL, catIcons: icons } }).then(function (j) {
-        busy(saveBtn, false);
-        if (!j.ok) { err.textContent = j.message || "Could not save."; if (j.error === "stale") viewReloadRental(host); return; }
-        RT.rental = j.rental; RT.base = j.updatedAt; changed = false; saveBtn.disabled = true; toast("Saved. Publish to apply it.", "ok"); refreshPublish(); paintList();
+        if (!j.ok) { btn.disabled = false; err.textContent = j.message || "Could not save."; if (fail) fail(); if (j.error === "stale") viewReloadRental(host); return; }
+        RT.rental = j.rental; RT.base = j.updatedAt; changed = false; saveBtn.disabled = true; btn.disabled = btn === saveBtn;
+        refreshPublish(); paintFilter(); paintList(); if (ok) ok();
       });
+    }
+    var saveBtn = h("button", { class: "btn", type: "button", text: "Save categories", disabled: true, onclick: function () {
+      busy(saveBtn, true, "Saving…");
+      persist(saveBtn, function () { busy(saveBtn, false); saveBtn.disabled = true; toast("Saved. Publish to apply it.", "ok"); }, function () { busy(saveBtn, false); });
     } });
+
+    /* adding a new category: a name and (optionally) an icon, saved straight away so it can be picked when adding an item */
+    var newName = h("input", { type: "text", maxlength: "40", placeholder: "New category, e.g. Gimbals", "aria-label": "New category name", autocomplete: "off" });
+    var newIcon = glyphSelect("Icon for the new category");
+    var addErr = h("p", { class: "err", role: "alert" });
+    var addBtn = h("button", { class: "btn primary", type: "button", onclick: function () { addCat(); } }, aic("plus", 16), "Add category");
+    function addCat() {
+      addErr.textContent = "";
+      var nm = newName.value.trim().replace(/\s+/g, " ");
+      if (!nm) { addErr.textContent = "Type a name for the new category."; newName.focus(); return; }
+      if (order.some(function (c) { return c.toLowerCase() === nm.toLowerCase(); })) { addErr.textContent = "You already have a category called “" + nm + "”."; newName.focus(); return; }
+      order.push(nm); if (newIcon.value) icons[nm] = newIcon.value;
+      persist(addBtn, function () {
+        newName.value = ""; newIcon.value = ""; addBtn.disabled = false;
+        paint(); var rows = body.querySelectorAll(".catrow"); if (rows.length) justAdded(rows[rows.length - 1]);
+        toast("“" + nm + "” added. Choose it when you add or edit an item. Publish to apply.", "ok");
+      }, function () { order.pop(); delete icons[nm]; addErr.textContent = err.textContent; err.textContent = ""; });
+    }
+    newName.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); addCat(); } });
+    var addRow = h("div", { class: "addcat" }, h("div", { class: "addrow" }, newName, newIcon, addBtn), addErr);
+
     paint();
-    catHost.appendChild(h("details", { class: "card catcard" }, h("summary", { text: "Categories and what shows on the page" }),
-      h("p", { class: "hint", text: "The buttons on the Rental page, in this order. Pick an icon for each, rename one (items move with it), or hide items by label." }), body, h("div", { class: "row" }, saveBtn, err)));
+    var det = h("details", { class: "card catcard" }, h("summary", { text: "Categories and what shows on the page" }),
+      h("p", { class: "hint", text: "The buttons on the Rental page, in this order. Add a new category here, pick an icon for each, rename one (items move with it), or hide items by label." }),
+      addRow, body, h("div", { class: "row" }, saveBtn, err));
+    if (keepOpen) det.open = true;
+    catHost.appendChild(det);
   }
   function renameCat(from) {
     dialog(function (close) {
@@ -185,7 +230,7 @@ function buildRental(host, seeded) {
         api("rental.renameCat", { from: from, to: to }).then(function (j) {
           if (!j.ok) { e.textContent = j.message || "Could not rename."; return; }
           close(true); toast("Renamed. Publish to apply it.", "ok"); refreshPublish();
-          RT.gear = j.gear; RT.rental = j.rental; RT.base = j.updatedAt; RT.cat = ""; paintCats(); paintList(); if (RT.sel) openItem(RT.sel, true);
+          RT.gear = j.gear; RT.rental = j.rental; RT.base = j.updatedAt; RT.cat = ""; paintCats(true); paintList(); if (RT.sel) openItem(RT.sel, true);
         });
       };
       input.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
@@ -203,13 +248,15 @@ function buildRental(host, seeded) {
     var g = key === "new" ? null : rtItem(key);
     if (key !== "new" && !g) { RT.sel = null; shell.classList.remove("editing"); return; }
     buildItem(g);
-    paintList();
+    markSel();
     if (!quiet) edHost.scrollIntoView({ block: "start", behavior: "smooth" });
   }
   function closeItem() {
     if (S.dirty && !window.confirm("You have unsaved changes on this item. Leave it and lose them?")) return;
-    S.dirty = false; RT.sel = null; shell.classList.remove("editing"); clear(edHost); paintList();
+    S.dirty = false; RT.sel = null; shell.classList.remove("editing"); clear(edHost); markSel();
   }
+  // choosing an item only moves the highlight (the rows stay, so the highlight glides instead of the whole list flashing)
+  function markSel() { [].forEach.call(listHost.querySelectorAll(".ritem"), function (r) { r.classList.toggle("sel", r.getAttribute("data-key") === RT.sel); }); }
 
   function buildItem(g, draft) {
     var d = draft || g || { name: "", cat: RT.cat || rtCats()[0] || "", spec: "", desc: "", rate: "", status: "", booked: false, until: "", hidden: false, photos: [], includes: [], specs: [], addons: [] };
@@ -264,7 +311,7 @@ function buildRental(host, seeded) {
       clear(chips);
       addons.forEach(function (id) {
         var o = RT.gear.filter(function (x) { return x.id === id; })[0];
-        chips.appendChild(h("span", { class: "chip gold addchip" }, o ? o.name : id, h("button", { type: "button", "aria-label": "Remove " + (o ? o.name : id), text: "✕", onclick: function () { addons = addons.filter(function (x) { return x !== id; }); paintAddons(); dirty(); } })));
+        chips.appendChild(h("span", { class: "chip gold addchip" }, o ? o.name : id, h("button", { type: "button", "aria-label": "Remove " + (o ? o.name : id), onclick: function () { addons = addons.filter(function (x) { return x !== id; }); paintAddons(); dirty(); } }, aic("x", 12))));
       });
       if (!addons.length) chips.appendChild(h("small", { class: "hint", text: "Nothing paired yet." }));
       clear(pickSel);
@@ -295,7 +342,7 @@ function buildRental(host, seeded) {
         }
         S.dirty = false; toast("Saved", "ok");
         if (g) RT.gear[RT.gear.indexOf(g)] = j.item; else RT.gear.push(j.item);
-        var done = function () { busy(btn, false); refreshPublish(); openItem(j.item.key, true); };
+        var done = function () { busy(btn, false); refreshPublish(); paintCats(); paintList(); openItem(j.item.key, true); };
         if (publishAfter) api("publish").then(function (pj) { if (pj.ok) { S.publish = pj.publish; toast("Publishing started. It will be live in about a minute.", "ok"); } else toast(pj.message || "Saved, but could not start publishing.", "warn"); done(); });
         else done();
       });
@@ -307,7 +354,7 @@ function buildRental(host, seeded) {
       var c = collect(); c.name = (c.name || "Item") + " (copy)"; c.addons = [];
       c.photos = photos.vals().filter(Boolean);
       c.specs = c.specs.map(function (s) { return { k: s.k, v: s.v }; });
-      RT.sel = "new"; clear(edHost); buildItem(null, c); S.dirty = true; paintList();
+      RT.sel = "new"; clear(edHost); buildItem(null, c); S.dirty = true; markSel();
     } });
     var delBtn = (isNew || S.user.role !== "owner") ? null : h("button", { class: "btn danger", type: "button", text: "Delete", onclick: function () {
       confirmBox({ title: "Delete “" + g.name + "”?", body: "It is removed from this list and from every “Pairs well with”. (To keep it but take it off the website, use the Show switch instead.)", ok: "Delete", danger: true }).then(function (y) {
@@ -319,11 +366,21 @@ function buildRental(host, seeded) {
         });
       });
     } });
-    var bar = h("div", { class: "savebar" }, h("button", { class: "btn back", type: "button", text: "← All items", onclick: closeItem }), h("span", { class: "grow" }), err, delBtn, dupBtn, saveBtn, pubBtn);
+    var bar = h("div", { class: "savebar" }, h("button", { class: "btn back", type: "button", onclick: closeItem }, aic("left", 16), "All items"), h("span", { class: "grow" }), err, delBtn, dupBtn, saveBtn, pubBtn);
 
     form.appendChild(h("h2", { class: "redh", text: isNew ? "New item" : d.name || "Item" }));
     form.appendChild(catList); form.appendChild(stList);
-    form.appendChild(h("div", { class: "cgrid c2" }, field("Name", name, "", "name"), field("Category", cat, "This makes the filter buttons. A new name creates a new button.", "cat")));
+    var catField = field("Category", cat, "Tap one of yours, or type a new name to make a new category.", "cat");
+    var chips = h("div", { class: "catchips", role: "group", "aria-label": "Your categories" });
+    var markChips = function () { [].forEach.call(chips.querySelectorAll("button[data-cat]"), function (b) { b.classList.toggle("on", b.getAttribute("data-cat").toLowerCase() === cat.value.trim().toLowerCase()); }); };
+    rtCats().forEach(function (c) {
+      chips.appendChild(h("button", { class: "cchip", type: "button", "data-cat": c, text: c, onclick: function () { cat.value = c; cat.dispatchEvent(new Event("input", { bubbles: true })); markChips(); } }));
+    });
+    chips.appendChild(h("button", { class: "cchip new", type: "button", onclick: function () { cat.value = ""; cat.dispatchEvent(new Event("input", { bubbles: true })); markChips(); cat.focus(); } }, aic("plus", 12), "New category"));
+    cat.addEventListener("input", markChips);
+    catField.insertBefore(chips, catField.querySelector(".ferr"));
+    markChips();
+    form.appendChild(h("div", { class: "cgrid c2" }, field("Name", name, "", "name"), catField));
     form.appendChild(h("div", { class: "cgrid c2" }, field("Short line", spec, "", "spec"), field("Rate (optional)", rate, "Shown in the item window instead of “Rate on request”.", "rate")));
     form.appendChild(field("Description", desc, "", "desc"));
     form.appendChild(h("h4", { class: "sub4", text: "Availability" }));

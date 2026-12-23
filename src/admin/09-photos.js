@@ -120,11 +120,11 @@ function photosEditor(F, dirty) {
     if (crop) t.appendChild(h("span", { class: "tcrop", text: "Cropped" }));
     t.appendChild(h("span", { class: "tnum", text: String(i + 1) }));
     t.appendChild(h("div", { class: "tbtns" },
-      i > 0 ? h("button", { type: "button", title: "Make this the thumbnail", "aria-label": "Make photo " + (i + 1) + " the thumbnail", text: "★", onclick: function () { move(i, 0); } }) : null,
-      i > 0 ? h("button", { type: "button", title: "Move earlier", "aria-label": "Move photo " + (i + 1) + " earlier", text: "←", onclick: function () { move(i, i - 1); } }) : null,
-      i < F.photos.length - 1 ? h("button", { type: "button", title: "Move later", "aria-label": "Move photo " + (i + 1) + " later", text: "→", onclick: function () { move(i, i + 1); } }) : null,
-      h("button", { type: "button", title: "Enlarge and crop", "aria-label": "Crop photo " + (i + 1), text: "✂", onclick: function () { openViewer(i); } }),
-      h("button", { type: "button", class: "x", title: "Remove", "aria-label": "Remove photo " + (i + 1), text: "✕", onclick: function () { removeIds([ph.id]); } })));
+      i > 0 ? h("button", { type: "button", title: "Make this the thumbnail", "aria-label": "Make photo " + (i + 1) + " the thumbnail", onclick: function () { move(i, 0); } }, aic("star", 15)) : null,
+      i > 0 ? h("button", { type: "button", title: "Move earlier", "aria-label": "Move photo " + (i + 1) + " earlier", onclick: function () { move(i, i - 1); } }, aic("left", 15)) : null,
+      i < F.photos.length - 1 ? h("button", { type: "button", title: "Move later", "aria-label": "Move photo " + (i + 1) + " later", onclick: function () { move(i, i + 1); } }, aic("right", 15)) : null,
+      h("button", { type: "button", title: "Enlarge and crop", "aria-label": "Crop photo " + (i + 1), onclick: function () { openViewer(i); } }, aic("crop", 15)),
+      h("button", { type: "button", class: "x", title: "Remove", "aria-label": "Remove photo " + (i + 1), onclick: function () { removeIds([ph.id]); } }, aic("x", 15))));
     // dragging: a ticked photo takes every ticked photo with it, an unticked one goes alone
     t.addEventListener("dragstart", function (e) {
       group = on ? selIds() : [ph.id];
@@ -166,8 +166,8 @@ function photosEditor(F, dirty) {
     selBar.appendChild(h("button", { class: "btn ghost", type: "button", text: "Select all", onclick: function () { F.photos.forEach(function (p) { sel[p.id] = true; }); paint(); } }));
     selBar.appendChild(h("button", { class: "btn ghost", type: "button", text: "Clear", onclick: function () { sel = {}; anchor = -1; paint(); } }));
     selBar.appendChild(h("span", { class: "grow" }));
-    selBar.appendChild(h("button", { class: "btn", type: "button", text: "← Earlier", disabled: first, onclick: function () { nudge(-1); } }));
-    selBar.appendChild(h("button", { class: "btn", type: "button", text: "Later →", disabled: last, onclick: function () { nudge(1); } }));
+    selBar.appendChild(h("button", { class: "btn", type: "button", disabled: first, onclick: function () { nudge(-1); } }, aic("left", 16), "Earlier"));
+    selBar.appendChild(h("button", { class: "btn", type: "button", disabled: last, onclick: function () { nudge(1); } }, "Later", aic("right", 16)));
     selBar.appendChild(h("button", { class: "btn", type: "button", text: "To the start", disabled: first, onclick: function () { toEdge(false); } }));
     selBar.appendChild(h("button", { class: "btn", type: "button", text: "To the end", disabled: last, onclick: function () { toEdge(true); } }));
     selBar.appendChild(h("button", { class: "btn danger", type: "button", text: "Remove", onclick: function () {
@@ -302,8 +302,8 @@ function photosEditor(F, dirty) {
       chips = h("div", { class: "seg vchips", role: "group", "aria-label": "Crop shape" });
       CROP_PRESETS.forEach(function (q) { chips.appendChild(h("button", { class: "sg", type: "button", "data-k": q[0], "aria-pressed": "false", text: q[1], onclick: function () { setPreset(q[0]); } })); });
       title = h("h2", { class: "vtitle" });
-      prevB = h("button", { class: "btn", type: "button", "aria-label": "Previous photo", text: "‹", onclick: function () { go(-1); } });
-      nextB = h("button", { class: "btn", type: "button", "aria-label": "Next photo", text: "›", onclick: function () { go(1); } });
+      prevB = h("button", { class: "btn", type: "button", "aria-label": "Previous photo", onclick: function () { go(-1); } }, aic("left", 18));
+      nextB = h("button", { class: "btn", type: "button", "aria-label": "Next photo", onclick: function () { go(1); } }, aic("right", 18));
       saveB = h("button", { class: "btn primary", type: "button", text: "Apply crop", onclick: function () { commit(); place(); toast("Crop saved for photo " + (i + 1) + ". Save the project to keep it.", "ok"); } });
       resetB = h("button", { class: "btn ghost", type: "button", text: "Undo changes", onclick: function () { loadPhoto(); } });
       var thumbB = h("button", { class: "btn", type: "button", text: "Make thumbnail", onclick: function () { commit(); var x = F.photos.splice(i, 1)[0]; F.photos.unshift(x); i = 0; dirty(); paint(); loadPhoto(); } });

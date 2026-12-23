@@ -297,6 +297,10 @@ Open the live site in a normal window and a private window. Tick each one.
     Change a crew name or a rental rate, **Save & publish**, and check the live site.
 9g. ☐ **Top film (v2.3):** Films > *Big film at the top of the Films page* > **I choose** > pick a film. Publish. That film is the big one on the live Films page.
 9h. ☐ *(only if you did section 10)* Projects > a project on Google Sites > **Take a snapshot**: a picture of the gallery shows after 20 to 40 seconds.
+9i. ☐ **Round 5 (v2.4):** after the redeploy, open the admin: the arrows are drawn icons, the gold marker in the side menu glides when you change page, and
+    pressing **Edit** on a crew card makes it open smoothly. **Behind the Lens** > a card > **Add software**: paste a Drive link, an image address or an
+    `<img src="…">` embed code into **Logo**, or switch on **No icon**. **Rental** > **Add a category**: type a name and press **Add category**, then pick it as a chip in **New item**.
+    On the live Home page the Featured films strip no longer shows a word on the cursor.
 10. ☐ **Check the public site still hides things:** press F12 on the home page, Ctrl+Shift+F, search for
     `mongodb`, `ADMIN_SECRET`, a Drive ID: **no results**.
 11. ☐ Delete `SETUP_TOKEN` from Vercel and redeploy (section 6.6).

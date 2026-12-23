@@ -56,7 +56,7 @@ var MAX_FILMS = 30;
 function filmsEditor(F, dirty, titleOf) {
   var items = [];
   var list = h("div", { class: "flist" });
-  var addBtn = h("button", { class: "btn", type: "button", text: "+ Add a film", onclick: function () {
+  var addBtn = h("button", { class: "btn", type: "button", text: "Add a film", onclick: function () {
     if (items.length >= MAX_FILMS) return;
     items.forEach(function (x) { x.shut = true; });
     var it = makeItem({}); it.shut = false; items.push(it); paint(); dirty(); it.video.input.focus();
@@ -77,9 +77,9 @@ function filmsEditor(F, dirty, titleOf) {
     it.mimg = h("img", { alt: "", draggable: "false" });
     it.mname = h("span", { class: "fmname" });
     it.mflag = h("span", { class: "fmf" });
-    it.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move this film earlier", text: "↑", onclick: function () { var i = items.indexOf(it); if (i > 0) { items.splice(i, 1); items.splice(i - 1, 0, it); paint(); dirty(); } } });
-    it.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move this film later", text: "↓", onclick: function () { var i = items.indexOf(it); if (i < items.length - 1) { items.splice(i, 1); items.splice(i + 1, 0, it); paint(); dirty(); } } });
-    it.tog = h("button", { class: "btn sm", type: "button", onclick: function () { it.shut = !it.shut; paint(); } });
+    it.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move this film earlier", onclick: function () { var i = items.indexOf(it); if (i > 0) { items.splice(i, 1); items.splice(i - 1, 0, it); flip(list, paint); dirty(); } } }, aic("up"));
+    it.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move this film later", onclick: function () { var i = items.indexOf(it); if (i < items.length - 1) { items.splice(i, 1); items.splice(i + 1, 0, it); flip(list, paint); dirty(); } } }, aic("down"));
+    it.tog = h("button", { class: "btn sm", type: "button", onclick: function () { it.shut = !it.shut; it.el.classList.toggle("shut", it.shut); it.tog.textContent = it.shut ? "Edit" : "Close"; it.tog.setAttribute("aria-expanded", it.shut ? "false" : "true"); } });
     it.rm = h("button", { class: "btn sm danger", type: "button", text: "Remove", onclick: function () {
       confirmBox({ title: "Remove this film from the project?", body: "The file stays in Google Drive. It just stops showing on the website after you save and publish.", ok: "Remove", danger: true }).then(function (y) {
         if (y) { items.splice(items.indexOf(it), 1); paint(); dirty(); }
@@ -92,7 +92,7 @@ function filmsEditor(F, dirty, titleOf) {
       h("label", { class: "check" }, it.fe, h("span", {}, h("b", { text: "Show on Featured films" }), h("small", { text: "On by default. Untick to keep this film only on the project page." }))));
     it.el = h("div", { class: "fitem" },
       h("div", { class: "fhead" }, h("span", { class: "fmini" }, it.mimg), h("span", { class: "fmt" }, it.head, it.mname), it.mflag, h("span", { class: "grow" }), it.up, it.down, it.tog, it.rm),
-      it.body);
+      collapsible(it.body));
     it.mini = mini;
     function mini() {
       var c = it.video.cur(), t = it.thumb.tok && it.thumb.tok();
@@ -132,7 +132,7 @@ function filmsEditor(F, dirty, titleOf) {
   return {
     el: h("div", { class: "films" },
       h("p", { class: "hint", text: "The first film shows right under the title on the project page, nearly full width. Add as many as you need: with more than one, a small switcher appears inside the picture. " + FILM_TIPS }),
-      list, h("div", { class: "row" }, addBtn, count), err),
+      list, h("div", { class: "row" }, withPlus(addBtn), count), err),
     collect: function () {
       var out = [];
       items.forEach(function (it) {
@@ -239,7 +239,7 @@ function viewFilmList(host) {
   }
   host.appendChild(h("div", { class: "head" },
     h("div", {}, h("h1", { text: "Films" }), h("p", { class: "sub", text: "Everything on the website's Featured films strip and Films page, in one place." })),
-    h("a", { class: "btn primary", href: "#/films/new", text: "+ New film" })));
+    h("a", { class: "btn primary", href: "#/films/new" }, aic("plus", 16), "New film")));
   host.appendChild(main);
   if (FLM.loaded) paint(); else main.appendChild(h("p", { class: "sub", text: "Loading…" }));
   api("films.list").then(function (j) {

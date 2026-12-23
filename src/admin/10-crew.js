@@ -15,28 +15,30 @@ function viewCrew(host) {
 
 /* ---- small building blocks ------------------------------------------------------------------------------------------------ */
 
-/* an icon choice: automatic, no icon at all, or a picture of your own (Drive link or any web image address) */
+/* the logo of a software or link: paste a Drive link, a web image address ("Copy image address") or an embed snippet. Empty = the automatic icon; the switch turns the icon off */
 function iconField(cur, tok, onChange) {
-  var mode = cur === "none" ? "none" : cur ? "own" : "auto";
-  var sel = h("select", { "aria-label": "Icon" },
-    h("option", { value: "auto", text: "Automatic icon" }), h("option", { value: "none", text: "No icon" }), h("option", { value: "own", text: "My own picture" }));
-  sel.value = mode;
-  var pick = drivePick({ label: "Icon picture", kind: "image", aspect: "logo", web: true, mini: true, value: cur && cur !== "none" ? { id: cur, tok: tok || "" } : null, placeholder: "Drive link or web image address", onChange: onChange });
-  var sync = function () { pick.el.hidden = sel.value !== "own"; };
-  sel.addEventListener("change", function () { sync(); onChange(); });
+  var none = cur === "none";
+  var pick = drivePick({ label: "Logo", kind: "image", aspect: "logo", web: true, mini: true, value: cur && cur !== "none" ? { id: cur, tok: tok || "" } : null,
+    placeholder: "Paste a Drive link, image address or embed code", onChange: function () { onChange(); } });
+  var off = h("input", { type: "checkbox", "aria-label": "No icon" });
+  off.checked = none;
+  var sw = h("label", { class: "noico" }, off, h("span", { text: "No icon" }));
+  var el = h("div", { class: "icf" }, pick.el, sw);
+  var sync = function () { el.classList.toggle("off", off.checked); pick.input.disabled = off.checked; };
+  off.addEventListener("change", function () { sync(); onChange(); });
   sync();
-  return { el: h("div", { class: "icf" }, sel, pick.el), get: function () { return sel.value === "none" ? "none" : sel.value === "own" ? pick.get() : ""; } };
+  return { el: el, get: function () { return off.checked ? "none" : pick.get(); } };
 }
 
 /* a list of rows the person can add to, remove from and put in order.  o: { items, max, addLabel, make(item) -> { el, get() }, onChange } */
 function rowsEditor(o) {
   var rows = [], list = h("div", { class: "rows" });
-  var add = h("button", { class: "btn sm", type: "button", text: o.addLabel, onclick: function () { if (rows.length >= o.max) return; var r = wrap({}); rows.push(r); paint(); o.onChange(); var i = r.el.querySelector("input"); if (i) i.focus(); } });
+  var add = h("button", { class: "btn sm", type: "button", onclick: function () { if (rows.length >= o.max) return; var r = wrap({}); rows.push(r); paint(); justAdded(r.box); o.onChange(); var i = r.el.querySelector("input"); if (i) i.focus(); } }, aic("plus", 16), o.addLabel.replace(/^\+\s*/, ""));
   function wrap(it) {
     var r = o.make(it);
-    r.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move up", text: "↑", onclick: function () { var i = rows.indexOf(r); if (i > 0) { rows.splice(i, 1); rows.splice(i - 1, 0, r); paint(); o.onChange(); } } });
-    r.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move down", text: "↓", onclick: function () { var i = rows.indexOf(r); if (i < rows.length - 1) { rows.splice(i, 1); rows.splice(i + 1, 0, r); paint(); o.onChange(); } } });
-    r.rm = h("button", { class: "btn sm danger", type: "button", "aria-label": "Remove", text: "✕", onclick: function () { rows.splice(rows.indexOf(r), 1); paint(); o.onChange(); } });
+    r.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move up", onclick: function () { var i = rows.indexOf(r); if (i > 0) { rows.splice(i, 1); rows.splice(i - 1, 0, r); flip(list, paint); o.onChange(); } } }, aic("up"));
+    r.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move down", onclick: function () { var i = rows.indexOf(r); if (i < rows.length - 1) { rows.splice(i, 1); rows.splice(i + 1, 0, r); flip(list, paint); o.onChange(); } } }, aic("down"));
+    r.rm = h("button", { class: "btn sm danger", type: "button", "aria-label": "Remove", onclick: function () { rows.splice(rows.indexOf(r), 1); o.onChange(); leave(r.box, paint); } }, aic("x"));
     r.box = h("div", { class: "rrow" }, r.el, h("div", { class: "rbt" }, r.up, r.down, r.rm));
     return r;
   }
@@ -50,7 +52,7 @@ function rowsEditor(o) {
   return { el: h("div", { class: "reditor" }, list, h("div", { class: "row" }, add, h("small", { class: "hint", text: "Up to " + o.max + "." }))), get: function () { return rows.map(function (r) { return r.get(); }); },
     count: function () { return rows.length; },
     vals: function () { return rows.map(function (r) { return r.val ? r.val() : null; }); },
-    push: function (it) { if (rows.length >= o.max) return false; rows.push(wrap(it)); paint(); o.onChange(); return true; } };
+    push: function (it) { if (rows.length >= o.max) return false; var r = wrap(it); rows.push(r); paint(); justAdded(r.box); o.onChange(); return true; } };
 }
 
 /* label + value rows (quick facts, specs) */
@@ -132,8 +134,8 @@ function crewMember(m, dirty) {
 
   /* header: a small summary that stays visible when the card is closed */
   c.hName = h("b", { class: "fh" }); c.hRole = h("span", { class: "fmname" }); c.hFlag = h("span", { class: "fmf" });
-  c.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move this card earlier", text: "←" });
-  c.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move this card later", text: "→" });
+  c.up = h("button", { class: "btn sm", type: "button", "aria-label": "Move this card earlier" }, aic("up"));
+  c.down = h("button", { class: "btn sm", type: "button", "aria-label": "Move this card later" }, aic("down"));
   c.tog = h("button", { class: "btn sm", type: "button" });
   c.rm = h("button", { class: "btn sm danger", type: "button", text: "Remove" });
   function head() {
@@ -157,13 +159,13 @@ function crewMember(m, dirty) {
         h("div", { class: "cpv" }, pFrame, pNote))),
     h("h4", { class: "sub4", text: "Quick facts" }), regBox("facts", "", c.facts.el),
     h("h4", { class: "sub4", text: "Skills" }), reg("skills", "", c.skills, "Separate with commas. Up to 10."),
-    h("h4", { class: "sub4", text: "Software" }), regBox("software", "", c.software.el, "Each program can use the automatic icon, no icon, or your own picture (Drive link or any web image address)."),
+    h("h4", { class: "sub4", text: "Software" }), regBox("software", "", c.software.el, "Logo: leave it empty for the automatic icon, or paste a Drive link, an image address (right-click the logo, Copy image address) or the embed code. Switch on No icon to show none."),
     h("h4", { class: "sub4", text: "Links" }), regBox("links", "", c.links.el, "A link with no address is ignored. The icon works the same way as for software."),
     h("h4", { class: "sub4", text: "Contact" }),
     h("div", { class: "cgrid c2" }, reg("email", "Email", c.email), reg("phone", "Phone", c.phone)),
     h("label", { class: "check" }, c.hidden, h("span", {}, h("b", { text: "Hide this card on the website" }), h("small", { text: "Keeps everything here, but it will not show after you publish." }))));
   c.el = h("div", { class: "fitem crewitem" },
-    h("div", { class: "fhead" }, h("span", { class: "fmt" }, c.hName, c.hRole), c.hFlag, h("span", { class: "grow" }), c.up, c.down, c.tog, c.rm), c.body);
+    h("div", { class: "fhead" }, h("span", { class: "fmt" }, c.hName, c.hRole), c.hFlag, h("span", { class: "grow" }), c.up, c.down, c.tog, c.rm), collapsible(c.body));
 
   c.index = function (i) {
     c.fields.forEach(function (f) { f.el.setAttribute("data-field", f.name ? "m" + i + "." + f.name : ""); });
@@ -195,14 +197,14 @@ function buildCrew(host, crew, base) {
   var group = drivePick({ label: "Group photo", kind: "image", aspect: "wide", web: true, value: crew && crew.groupPhoto ? { id: crew.groupPhoto, tok: crew.groupTok } : null, placeholder: "Drive link or web address of the whole-team photo (optional)", onChange: dirty });
   var groupField = field("Group photo", group.el, "Shown under the crew cards, if you add one.", "groupPhoto");
 
-  var addBtn = h("button", { class: "btn", type: "button", text: "+ Add a crew card", onclick: function () {
+  var addBtn = h("button", { class: "btn", type: "button", text: "Add a crew card", onclick: function () {
     if (cards.length >= CREW_MAX) { toast("That is the most the page can hold (" + CREW_MAX + ").", "warn"); return; }
     cards.forEach(function (x) { x.shut = true; });
-    var c = crewMember({ cam: "Cam " + String.fromCharCode(65 + (cards.length % 26)), size: 100 }, dirty); wire(c); c.shut = false; cards.push(c); paint(); dirty(); c.name.focus();
+    var c = crewMember({ cam: "Cam " + String.fromCharCode(65 + (cards.length % 26)), size: 100 }, dirty); wire(c); c.shut = false; cards.push(c); paint(); justAdded(c.el); dirty(); c.name.focus();
   } });
   function wire(c) {
-    c.up.addEventListener("click", function () { var i = cards.indexOf(c); if (i > 0) { cards.splice(i, 1); cards.splice(i - 1, 0, c); paint(); dirty(); } });
-    c.down.addEventListener("click", function () { var i = cards.indexOf(c); if (i < cards.length - 1) { cards.splice(i, 1); cards.splice(i + 1, 0, c); paint(); dirty(); } });
+    c.up.addEventListener("click", function () { var i = cards.indexOf(c); if (i > 0) { cards.splice(i, 1); cards.splice(i - 1, 0, c); flip(list, paint); dirty(); } });
+    c.down.addEventListener("click", function () { var i = cards.indexOf(c); if (i < cards.length - 1) { cards.splice(i, 1); cards.splice(i + 1, 0, c); flip(list, paint); dirty(); } });
     c.rm.addEventListener("click", function () {
       confirmBox({ title: "Remove this crew card?", body: "It disappears from the website after you save and publish. (Tick “Hide” instead if you only want to take it off the page for a while.)", ok: "Remove", danger: true }).then(function (y) { if (y) { cards.splice(cards.indexOf(c), 1); paint(); dirty(); } });
     });
@@ -252,7 +254,7 @@ function buildCrew(host, crew, base) {
   host.appendChild(h("section", { class: "card" }, h("h3", { text: "About pictures and icons" }),
     h("p", { class: "hint", text: "Nothing is uploaded here, only links, so the database stays tiny. A picture can be a Google Drive link (shared as “Anyone with the link: Viewer”) or any picture on the web: right-click it and choose “Copy image address”. A Drive picture is kept even if you move the file; a picture from another website disappears if that website removes it." })));
   form.appendChild(list);
-  form.appendChild(h("div", { class: "row" }, addBtn, h("small", { class: "hint", text: "Up to " + CREW_MAX + " cards." })));
+  form.appendChild(h("div", { class: "row" }, withPlus(addBtn), h("small", { class: "hint", text: "Up to " + CREW_MAX + " cards." })));
   form.appendChild(h("section", { class: "card" }, h("h3", { text: "Group photo" }), groupField));
   host.appendChild(form);
   host.appendChild(saveBar);

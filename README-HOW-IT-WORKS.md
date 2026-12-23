@@ -106,9 +106,9 @@ picture inside is added. If it is not switched on, the form tells you.
 
 **Step 4. Arrange them.**
 * The **first photo is the thumbnail** (the album cover on the Catalog and the Home page).
-* **★** makes a photo the thumbnail. **← →** move it. **✕** removes it. You can also **drag and drop**.
+* The **star** makes a photo the thumbnail. The **left / right** buttons move it. The **✕** (cross) removes it. You can also **drag and drop**.
 * **Select many:** tick the **circle** in a photo's corner (hold **Shift** to tick a whole run). A bar appears with
-  *Select all, Clear, ← Earlier, Later →, To the start, To the end* and *Remove*. **Drag any ticked photo and the whole selection
+  *Select all, Clear, Earlier, Later, To the start, To the end* and *Remove*. **Drag any ticked photo and the whole selection
   moves with it**: drop it on the left half of a photo to go before it, the right half to go after it. A photo you did not tick
   moves alone. (On a phone use the bar's buttons: touch screens cannot drag.)
 * **Click a photo to enlarge it.** In the big view you can step through the photos (‹ ›, or the arrow keys), make a photo the
@@ -282,7 +282,7 @@ off it, untick *Show on Featured films* in that project, or use the switch on th
 `rollFrom` (default 5) and `rollOnPhone` (default true).
 
 **A visitor can always take over a rolling strip**, so a film they just missed can still be opened:
-* **Point at it** with the mouse and it eases to a stop (the cursor ring says **Drag**). Move away and it rolls on.
+* **Point at it** with the mouse and it eases to a stop (the cursor stays quiet: no word is shown on it). Move away and it rolls on.
 * **Drag it** with the mouse, **swipe it** with a finger, or use the trackpad / sideways wheel. It coasts to a stop and then **waits a moment**
   before rolling again, so the film you were reaching for can be tapped. Scrolling the page up and down still works over it.
 * A rolling strip never ends: it simply goes round.
@@ -311,7 +311,7 @@ The logo can come from **Google Drive** (paste the Drive link) **or from the web
 *A web logo is loaded straight from that website, so if they take it down the logo disappears from your site. For a lasting logo use Drive.*
 Addresses that start with `data:` or `blob:` (what some "copy image" options give) cannot be used; the box tells you.
 The website shows every logo in one soft colour so they sit together. If a logo is dark and disappears on the dark theme,
-open *A different logo for dark mode* and add a light version. Use the **← →** arrows to set the order. The whole list is
+open *A different logo for dark mode* and add a light version. Use the **left / right** buttons to set the order. The whole list is
 saved at once; with no brands the strip stays hidden. Up to 40.
 
 All of this follows the same rule as projects: **Save**, then **Publish**.
@@ -332,19 +332,24 @@ Both pages work the same way as the rest: **Save** (or **Save & publish to site*
 * **Photos:** the **cut-out** (a PNG with a see-through background) and an optional **backdrop**, plus **Size / Tilt / Left-right / Up-down** to
   position the cut-out. A small preview shows roughly how it sits (a photo from the web is not drawn in the preview, but it shows on the real site).
 * **Quick facts** (label and answer), **Skills** (separate with commas).
-* **Software** and **Links** (Instagram, Portfolio…): for **each one** choose **Automatic icon** (we match the name, like Photoshop or Instagram),
-  **No icon**, or **My own picture** (Drive link or web address). A link with no address is ignored. Your own icon keeps its own colours.
+* **Software** and **Links** (Instagram, Portfolio…): each one has a single **Logo** box. **Leave it empty** and the icon is chosen for you
+  (we match the name, like Photoshop or Instagram). To use a specific logo just **paste it**: a Google Drive link, a web address
+  (right-click the logo on its website and choose **Copy image address**), or the **embed code** (`<img src="…">`), whichever you have. A small preview
+  shows it. The **No icon** switch beside the box turns the icon off for that line. A pasted logo keeps its own colours.
 * **Email / Phone** (a phone number also gives a Viber button), and **Hide this card on the website** (keeps everything, takes it off the page).
-* **← →** reorder the cards, **Remove** asks first. A **Group photo** under the cards is optional. Up to 12 cards.
+* The **up / down** buttons reorder the cards, **Remove** asks first. A **Group photo** under the cards is optional. Up to 12 cards.
 
 **Rental (menu).** The list is on the left, the editor on the right (on a phone the two take turns).
 * The list shows each item's photo, name, short line and labels, with two switches: **Booked** and **Show** (on the website). They save at once.
-  **↑ ↓** change the order inside a category. Search and the category menu narrow the list.
-* **+ New item** or click an item: **Name, Category** (type a new name and a new filter button appears), **Short line**, **Rate** (shown in the item
+  The **up / down** buttons change the order inside a category. Search and the category menu narrow the list.
+* **New item** or click an item: **Name, Category** (tap one of your categories, or type a new name and a new filter button appears), **Short line**, **Rate** (shown in the item
   window instead of "Rate on request"), **Description**, **Booked** with **Back on** (e.g. "Dec 30"), **Hide on the website**, a **Label** (owned, suggested…),
   **Photos** (up to 12; the first is the one on the list; **Paste several links** adds many at once), **What is included** (one per line),
   **Specs** (label and value), and **Pairs well with** (other items offered as add-ons).
 * **Duplicate** makes a copy to edit. **Delete** is for **owners** only and asks first (it also removes the item from other items' pairings).
+* **Add a category** (button at the top, or inside the card below): type a name, pick an icon if you like, press **Add category**. It is saved straight away and
+  shows up as a chip when you add or edit an item. A category with no item yet is **not shown on the website** (it appears as soon as one item uses it);
+  an empty one has a **Remove** button.
 * **Categories and what shows on the page** (a folded card): the order of the filter buttons, an icon for each (or Automatic), **Rename** (its items move with it,
   or merge into another category by giving that name), and which **labels** show on the website.
 * Up to 400 items.
@@ -353,6 +358,19 @@ Both pages work the same way as the rest: **Save** (or **Save & publish to site*
 Until then both pages say *"Not copied into the admin yet"*: press **Publish** once and reload. After that the admin is the truth and those two files are no longer read.
 
 ---
+
+
+## 9d. How the admin feels (round 5)
+
+* **Icons.** Every arrow, cross and "open" mark in the admin is a small drawn icon (one thin, rounded style that takes the colour of its button), not a text
+  character. They are drawn by `aic()` in `src/admin/01-core.js`; to add one, add its path to the `AIC` list there.
+* **Motion.** One easing and a few durations everywhere (the `MOTION` block at the end of `src/admin/admin.css`, the code in `src/admin/12-motion.js`):
+  pages rise in one after another; the gold marker in the side menu glides to the page you are on; the dark pill in a choice control (Thumbnail, Preview width,
+  Top film…) slides to the one you pick; cards (films, crew) grow and shrink when they open and close; lists slide into their new order when you press up / down;
+  rows ease in when added and shrink away when removed; windows, menus and toasts fade and rise; buttons lift on hover and press in on click.
+  If a person's computer is set to **reduce motion**, all of it switches off by itself.
+* The admin's strict page policy is unchanged: no inline scripts or styles, nothing loaded from other websites. Motion only changes classes and a few style
+  values from the script file.
 
 ## 10. What is NOT in the admin yet
 

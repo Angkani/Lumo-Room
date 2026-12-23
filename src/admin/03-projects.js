@@ -34,7 +34,7 @@ function openMenu(btn, items) {
   var el = h("div", { class: "pmenu", role: "menu", "aria-label": "Project options" });
   items.forEach(function (it) {
     if (it === "-") { el.appendChild(h("div", { class: "msep", role: "separator" })); return; }
-    el.appendChild(h("button", { class: "mi" + (it.danger ? " danger" : ""), type: "button", role: "menuitem", text: it.label, onclick: function () { closeMenu(false); it.run(); } }));
+    el.appendChild(h("button", { class: "mi" + (it.danger ? " danger" : ""), type: "button", role: "menuitem", onclick: function () { closeMenu(false); it.run(); } }, h("span", { text: it.label }), it.ext ? aic("ext", 14) : null));
   });
   document.body.appendChild(el);
   btn.setAttribute("aria-expanded", "true");
@@ -76,7 +76,7 @@ function projectPreview(onEdit) {
       h("div", { class: "pvt" }, h("h2", { text: p.title }), h("small", { text: [p.category, fmtDate(p.date), p.client ? "Client: " + p.client : ""].filter(Boolean).join("  ·  ") }), h("div", { class: "pflags" }, flagChips(p))),
       h("div", { class: "pvbtns" },
         h("a", { class: "btn primary", href: "#/projects/" + p.id, text: "Edit project" }),
-        p.galleryUrl ? h("button", { class: "btn", type: "button", text: "Open gallery ↗", onclick: function () { openNewTab(p.galleryUrl); } }) : null));
+        p.galleryUrl ? h("button", { class: "btn", type: "button", onclick: function () { openNewTab(p.galleryUrl); } }, "Open gallery", aic("ext", 16)) : null));
   }
   function galleryPane(p) {
     if (!p.galleryUrl) {
@@ -98,7 +98,7 @@ function projectPreview(onEdit) {
     function showSnapError(msg) {
       clear(snap);
       snap.appendChild(h("div", { class: "pvnone" }, h("b", { text: "No snapshot" }), h("p", { class: "hint", text: msg }),
-        h("div", { class: "row" }, S.config.snapshot ? h("button", { class: "btn", type: "button", text: "Try again", onclick: take }) : null, h("button", { class: "btn", type: "button", text: "Open gallery ↗", onclick: function () { openNewTab(p.galleryUrl); } }))));
+        h("div", { class: "row" }, S.config.snapshot ? h("button", { class: "btn", type: "button", text: "Try again", onclick: take }) : null, h("button", { class: "btn", type: "button", onclick: function () { openNewTab(p.galleryUrl); } }, "Open gallery", aic("ext", 16)))));
     }
     function paintSnap() {
       clear(snap);
@@ -109,7 +109,7 @@ function projectPreview(onEdit) {
       } else if (!S.config.snapshot) {
         snap.appendChild(h("div", { class: "pvnone" }, h("b", { text: "Snapshots are not turned on yet" }),
           h("p", { class: "hint", text: "Google Sites cannot be shown live inside this page. With a free Google key the admin can show a picture of the site instead. The steps are in README-SETUP, part 10 (about 5 minutes, once)." }),
-          h("button", { class: "btn", type: "button", text: "Open gallery ↗", onclick: function () { openNewTab(p.galleryUrl); } })));
+          h("button", { class: "btn", type: "button", onclick: function () { openNewTab(p.galleryUrl); } }, "Open gallery", aic("ext", 16))));
       } else {
         snap.appendChild(h("div", { class: "pvnone" }, h("b", { text: "Show this site as a picture" }),
           h("p", { class: "hint", text: "This website cannot be shown live inside another page. Press the button and Google opens it for us and sends back a screenshot. It takes about 20 to 40 seconds." }),
@@ -256,7 +256,7 @@ function viewProjectList(host) {
   function setStatus(p, status, msg) { change(p, api("projects.setStatus", { id: p.id, status: status }), msg); }
   function menuFor(p) {
     var items = [{ label: "Edit project", run: function () { location.hash = "#/projects/" + p.id; } }];
-    if (p.galleryUrl) items.push({ label: "Open gallery site ↗", run: function () { openNewTab(p.galleryUrl); } });
+    if (p.galleryUrl) items.push({ label: "Open gallery site", ext: true, run: function () { openNewTab(p.galleryUrl); } });
     items.push("-");
     items.push({ label: p.highlight ? "Remove highlight" : "Make a highlight", run: function () { change(p, api("projects.setHighlight", { id: p.id, highlight: !p.highlight }), p.highlight ? "Highlight removed" : "Marked as a highlight"); } });
     if (p.status !== "published" && p.status !== "archived") items.push({ label: "Mark as published", run: function () { setStatus(p, "published", "Marked as published. Press Publish to put it on the website."); } });
@@ -326,7 +326,7 @@ function viewProjectList(host) {
   search.addEventListener("input", function () { PL.q = search.value; paint(); });
   host.appendChild(h("div", { class: "head" },
     h("div", {}, h("h1", { text: "Projects" }), h("p", { class: "sub", text: "Click a project to preview its gallery. Use ⋯ for more options, or Edit project to change it." })),
-    h("a", { class: "btn primary", href: "#/projects/new", text: "+ New project" })));
+    h("a", { class: "btn primary", href: "#/projects/new" }, aic("plus", 16), "New project")));
   host.appendChild(h("div", { class: "pshell" },
     h("div", { class: "pleft" }, h("div", { class: "toolbar" }, search, tabs), list, h("p", { class: "hint", text: "On the Recent bar means it is on the website's “Recently delivered” bar after the next publish." })),
     pv.el));
