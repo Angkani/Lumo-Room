@@ -46,6 +46,8 @@ export async function ensureIndexes(db) {
     ["gear", { id: 1 }, { unique: true }],
     ["sessions", { expireAt: 1 }, { expireAfterSeconds: 0 }],
     ["sessions", { uid: 1 }, {}],
+    ["devices", { th: 1 }, { unique: true }],
+    ["devices", { expireAt: 1 }, { expireAfterSeconds: 0 }],
     ["attempts", { exp: 1 }, { expireAfterSeconds: 0 }],
     ["audit", { at: 1 }, { expireAfterSeconds: 400 * 86400 }],
   ];

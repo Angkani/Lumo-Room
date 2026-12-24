@@ -600,3 +600,11 @@ a{transition:color .2s}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important;scroll-behavior:auto!important}
 }
+
+/* sign-in: remember this device; account: remembered devices */
+.check.rem{margin:4px 0 14px}
+.check.rem small{font-size:12px;line-height:1.4}
+.devlist{display:grid;gap:8px;margin-top:10px}
+.devrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#FCFBF7}
+.devmain{display:grid;gap:2px;min-width:0}
+.devmain b{display:flex;align-items:center;gap:8px}

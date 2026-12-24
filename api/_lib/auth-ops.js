@@ -1,7 +1,10 @@
 // Sign-in steps: first-time setup, password login, 2-factor (authenticator app), recovery codes, password change.
-import { hashPassword, verifyPassword, randomHex, safeEqual, encrypt, decrypt, recoveryCode, hashRecovery } from "./crypto.js";
+import { hashPassword, verifyPassword, randomHex, randomToken, sha256, safeEqual, encrypt, decrypt, recoveryCode, hashRecovery } from "./crypto.js";
 import { newSecret, verifyTotp, otpauthUri } from "./totp.js";
-import { createSession, promote, nextStep, setSessionCookie, clearSessionCookie, destroySession, destroyUserSessions } from "./session.js";
+import {
+  createSession, promote, nextStep, setSessionCookie, clearSessionCookie, destroySession, destroyUserSessions,
+  rememberDevice, findDevice, currentDeviceId, setDeviceCookie, clearDeviceCookie, readDeviceToken, deviceUa, DEVICE_MS, DEVICE_MAX_MS, GRACE_MS, STEPUP_MS,
+} from "./session.js";
 import { peek, bump, clear, keyOf, audit } from "./guard.js";
 import { Fail, Bad, email as vEmail, clean, checkPassword } from "./validate.js";
 import { settingsOf } from "./catalog.js";
@@ -31,9 +34,43 @@ async function pubState(db) {
 }
 export { pubState };
 
+// ---- a remembered device signs the person in again without a password or code (see "remembered devices" in session.js)
+export async function deviceLogin(ctx) {
+  const { db, req, res, ip } = ctx;
+  const f = await findDevice(db, req);
+  if (!f) return null;
+  const devices = db.collection("devices");
+  if (!f.dev) { clearDeviceCookie(req, res); return null; }   // a code nobody knows: forget it
+  const dev = f.dev, now = Date.now();
+  const user = await db.collection("users").findOne({ _id: dev.uid });
+  if (f.reused) {
+    // an OLD code came back after it was replaced: somebody copied it. Forget this device completely; the real owner just signs in again.
+    await devices.deleteOne({ _id: dev._id });
+    clearDeviceCookie(req, res);
+    await audit(db, { user }, "device.reuse", dev.label || "", { device: dev._id });
+    return null;
+  }
+  const dead = now > new Date(dev.expireAt).getTime() || now > dev.createdAt + DEVICE_MAX_MS || !user || user.disabled || !(user.totp && user.totp.enabled)
+    || !safeEqual(dev.ua, deviceUa(req));
+  if (dead) { await devices.deleteOne({ _id: dev._id }); clearDeviceCookie(req, res); return null; }
+  if (!f.viaPrev) {
+    // every use hands out a fresh code; the one just used keeps working for a couple of minutes. If another tab got there first, it already set the new cookie.
+    const token = randomToken(32);
+    const r = await devices.updateOne({ _id: dev._id, th: f.h }, { $set: { th: sha256(token), prev: f.h, prevUntil: now + GRACE_MS, lastUsed: now, expireAt: new Date(Math.min(now + DEVICE_MS, dev.createdAt + DEVICE_MAX_MS)) } });
+    if (r.matchedCount) setDeviceCookie(req, res, token);
+  }
+  const made = await createSession(db, user, req, ip);
+  await promote(db, made.doc, { viaDevice: true, authAt: dev.authAt || dev.createdAt, stepUpAt: 0 });
+  setSessionCookie(req, res, made.token);
+  ctx.user = user;
+  await audit(db, ctx, "login.device", user.email, { device: dev.label || "" });
+  return { user, sess: made.doc };
+}
 // ---- what the page asks first: who am I, and what step am I on?
 export async function opSession(ctx) {
-  const { db, user, sess } = ctx;
+  const { db } = ctx;
+  if (!ctx.user) { const d = await deviceLogin(ctx); if (d) { ctx.user = d.user; ctx.sess = d.sess; } }
+  const { user, sess } = ctx;
   if (!user) {
     const n = await db.collection("users").countDocuments({});
     const setup = n === 0 ? ((process.env.SETUP_TOKEN || "").trim().length >= 16 ? "setup" : "setup-closed") : "anon";
@@ -97,7 +134,7 @@ export async function opLogin(ctx, b) {
   }
   await clear(db, eKey);
   await db.collection("users").updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
-  const { token, doc } = await createSession(db, user, ctx.req, ip);
+  const { token, doc } = await createSession(db, user, ctx.req, ip, b.remember === true ? { remember: true } : {});
   setSessionCookie(ctx.req, ctx.res, token);
   ctx.user = user;
   await audit(db, ctx, "login.password", user.email);
@@ -107,13 +144,18 @@ export async function opLogin(ctx, b) {
 export async function opLogout(ctx) {
   await destroySession(ctx.db, ctx.sess);
   clearSessionCookie(ctx.req, ctx.res);
+  // signing out means signing out: this browser also stops being a remembered device
+  const did = await currentDeviceId(ctx.db, ctx.req);
+  if (did) await ctx.db.collection("devices").deleteOne({ _id: did });
+  if (readDeviceToken(ctx.req)) clearDeviceCookie(ctx.req, ctx.res);
   await audit(ctx.db, ctx, "logout");
   return { state: "anon" };
 }
 
 export async function opLogoutAll(ctx) {
-  await destroyUserSessions(ctx.db, ctx.user._id);
+  await destroyUserSessions(ctx.db, ctx.user._id);   // also forgets every remembered device
   clearSessionCookie(ctx.req, ctx.res);
+  if (readDeviceToken(ctx.req)) clearDeviceCookie(ctx.req, ctx.res);
   await audit(ctx.db, ctx, "logout.all");
   return { state: "anon" };
 }
@@ -159,6 +201,7 @@ export async function opMfaVerify(ctx, b) {
   }
   await clear(db, keys.sKey); await clear(db, keys.uKey);
   await promote(db, sess);
+  if (sess.remember) { await rememberDevice(db, user, ctx.req, ctx.res); await audit(db, ctx, "device.remember", user.email); }
   return { state: nextStep(user, sess), csrf: sess.csrf, user: meView(user), config: publicConfig(), ...(await pubState(db)) };
 }
 
@@ -186,6 +229,7 @@ export async function opEnrollConfirm(ctx, b) {
   await clear(db, keys.sKey); await clear(db, keys.uKey);
   await promote(db, sess);
   await audit(db, ctx, "mfa.enrolled", user.email);
+  if (sess.remember) { await rememberDevice(db, user, ctx.req, ctx.res); await audit(db, ctx, "device.remember", user.email); }
   return { state: "ok", csrf: sess.csrf, user: meView(user), config: publicConfig(), recoveryCodes: codes, ...(await pubState(db)) };
 }
 
@@ -204,8 +248,44 @@ export async function opPassword(ctx, b) {
   await db.collection("users").updateOne({ _id: user._id }, { $set: { passHash: await hashPassword(b.next, secret), mustChange: false, passChangedAt: new Date() } });
   user.mustChange = false;
   await clear(db, key);
-  await destroyUserSessions(db, user._id, sess._id); // every other device is signed out
+  await destroyUserSessions(db, user._id, sess._id, await currentDeviceId(db, ctx.req)); // every other device is signed out and forgotten; this one stays
   await audit(db, ctx, "password.changed", user.email);
   const step = nextStep(user, sess);
   return { state: step, csrf: sess.csrf, user: meView(user), config: publicConfig(), ...(step === "ok" ? await pubState(db) : {}) };
+}
+
+// ---- remembered devices: list, forget one
+export async function opDevices(ctx) {
+  const { db, user } = ctx;
+  const here = await currentDeviceId(db, ctx.req);
+  const list = await db.collection("devices").find({ uid: user._id }).sort({ lastUsed: -1 }).limit(20).toArray();
+  return { devices: list.map((d) => ({ id: d._id, label: d.label || "Browser", createdAt: d.createdAt, lastUsed: d.lastUsed, current: d._id === here })) };
+}
+export async function opForgetDevice(ctx, b) {
+  const { db, user } = ctx;
+  const id = typeof b.id === "string" ? b.id.slice(0, 40) : "";
+  const here = await currentDeviceId(db, ctx.req);
+  const r = await db.collection("devices").deleteOne({ _id: id, uid: user._id }); // only ever one of your own
+  if (!r.deletedCount) throw new Fail(404, "not_found", "That device is not on the list any more.");
+  if (id === here) clearDeviceCookie(ctx.req, ctx.res);
+  await audit(db, ctx, "device.forget", user.email);
+  return {};
+}
+
+// ---- a remembered device is trusted for everyday work, but risky actions (managing people) ask for a fresh authenticator code first
+export async function opStepUp(ctx, b) {
+  const { db, user, sess, secret } = ctx;
+  const keys = await mfaGate(ctx);
+  const key = decrypt(user.totp.secretEnc, secret);
+  const step = verifyTotp(key, b.code);
+  const last = (user.totp && user.totp.lastStep) || 0;
+  if (step < 0 || step <= last) return mfaFail(ctx, keys, "code");
+  const r = await db.collection("users").updateOne({ _id: user._id, "totp.lastStep": last }, { $set: { "totp.lastStep": step } });
+  if (!r.matchedCount) return mfaFail(ctx, keys, "code");
+  user.totp.lastStep = step;
+  await clear(db, keys.sKey); await clear(db, keys.uKey);
+  const now = Date.now();
+  await db.collection("sessions").updateOne({ _id: sess._id }, { $set: { stepUpAt: now } });
+  await audit(db, ctx, "stepup.ok", user.email);
+  return { minutes: Math.round(STEPUP_MS / 60000) };
 }

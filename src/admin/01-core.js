@@ -82,7 +82,7 @@ function ago(iso) {
 function todayISO() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 
 /* ---- talking to the server */
-function api(op, body) {
+function api(op, body, again) {
   var payload = {};
   Object.keys(body || {}).forEach(function (k) { payload[k] = body[k]; });
   payload.op = op;
@@ -95,12 +95,49 @@ function api(op, body) {
       .then(function (j) { j.status = r.status; return j; });
   }).catch(function () { return { ok: false, error: "network", message: "No connection. Check your internet and try again.", status: 0 }; })
     .then(function (j) {
-      if (!j.ok && (j.error === "auth" || j.error === "csrf")) {
-        S.dirty = false; S.state = "anon"; S.user = null; S.csrf = ""; render();
-        toast("Your session ended. Please sign in again.", "warn");
+      // a remembered device signs itself in again quietly (after 2 idle hours, say), then the same request is repeated once
+      if (!j.ok && j.error === "auth" && !again && S.state === "ok" && op !== "session") {
+        return api("session", {}, true).then(function (s) {
+          if (s && s.ok && s.state === "ok" && s.csrf) {
+            S.csrf = s.csrf; if (s.user) S.user = s.user; if (s.config) S.config = s.config; if (s.settings) S.settings = s.settings; if (s.publish) S.publish = s.publish;
+            return api(op, body, true);
+          }
+          return endSession(j);
+        });
       }
+      // a risky action on a remembered device: ask for a fresh authenticator code, then repeat the request once
+      if (!j.ok && j.error === "reauth" && !again) {
+        return stepUpDialog().then(function (ok) { return ok ? api(op, body, true) : j; });
+      }
+      if (!j.ok && (j.error === "auth" || j.error === "csrf")) return endSession(j);
       return j;
     });
+}
+function endSession(j) {
+  S.dirty = false; S.state = "anon"; S.user = null; S.csrf = ""; render();
+  toast("Your session ended. Please sign in again.", "warn");
+  return j;
+}
+/* "Type a fresh code" window for risky actions. Answers true once the code was accepted. */
+function stepUpDialog() {
+  return dialog(function (close) {
+    var code = h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7", class: "code", "aria-label": "6-digit code", autofocus: true });
+    var err = h("p", { class: "err", role: "alert" });
+    var go = h("button", { class: "btn primary", type: "submit", text: "Confirm" });
+    var form = h("form", { class: "dbody", onsubmit: function (e) {
+      e.preventDefault(); err.textContent = ""; busy(go, true, "Checking…");
+      api("me.stepup", { code: code.value }, true).then(function (j) {
+        busy(go, false);
+        if (!j.ok) { err.textContent = j.message || "That code is not right."; code.value = ""; code.focus(); return; }
+        close(true);
+      });
+    } },
+      h("h2", { text: "Confirm it is you" }),
+      h("p", { text: "This device stays signed in for everyday work. For changes to who can use the admin, type the current 6-digit code from your authenticator app." }),
+      code, err,
+      h("div", { class: "dbtns" }, h("button", { class: "btn", type: "button", text: "Cancel", onclick: function () { close(false); } }), go));
+    return form;
+  });
 }
 
 /* ---- small UI parts */

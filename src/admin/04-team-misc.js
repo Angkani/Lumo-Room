@@ -125,7 +125,37 @@ function viewAccount(host) {
   host.appendChild(h("section", { class: "card" }, h("h2", { text: "2-step check" }),
     h("p", { text: "On. " + S.user.recoveryLeft + " recovery code" + (S.user.recoveryLeft === 1 ? "" : "s") + " left." }),
     h("p", { class: "hint", text: "Lost your phone? Sign in with a recovery code, or ask an owner to reset your 2-step check." })));
+  host.appendChild(devicesCard());
   host.appendChild(h("section", { class: "card" }, h("h2", { text: "Sessions" }),
-    h("p", { class: "hint", text: "You are signed out automatically after 2 hours of no activity, and after 12 hours at most." }),
+    h("p", { class: "hint", text: "Without “Remember this device” you are signed out after 2 hours of no activity, and after 12 hours at most. On a remembered device the admin signs you back in quietly." }),
     h("button", { class: "btn", type: "button", text: "Sign out on all devices", onclick: function () { api("me.logoutAll").then(function () { S.state = "anon"; S.user = null; S.csrf = ""; S.dirty = false; render(); }); } })));
+}
+
+/* the devices that were told "remember me" (each can be forgotten) */
+function devicesCard() {
+  var list = h("div", { class: "devlist" }, h("p", { class: "hint", text: "Loading…" }));
+  function load() {
+    api("me.devices").then(function (j) {
+      clear(list);
+      if (!j.ok) { list.appendChild(h("p", { class: "err", text: j.message || "Could not load the devices." })); return; }
+      if (!j.devices.length) { list.appendChild(h("p", { class: "hint", text: "No remembered devices. Tick “Remember this device” when you sign in on your own computer or phone." })); return; }
+      j.devices.forEach(function (d) {
+        var btn = h("button", { class: "btn sm danger", type: "button", text: "Forget", onclick: function () {
+          btn.disabled = true;
+          api("me.forgetDevice", { id: d.id }).then(function (r) {
+            if (!r.ok) { btn.disabled = false; toast(r.message || "Could not forget it.", "bad"); return; }
+            toast(d.current ? "This device was forgotten. You will sign in with your password next time." : "Device forgotten.", "ok");
+            load();
+          });
+        } });
+        list.appendChild(h("div", { class: "devrow" },
+          h("span", { class: "devmain" }, h("b", {}, d.label, d.current ? chip("This device", "gold") : null),
+            h("small", { text: "Signed in " + fmtDate(new Date(d.createdAt).toISOString().slice(0, 10)) + " · last used " + ago(d.lastUsed) })), btn));
+      });
+    });
+  }
+  load();
+  return h("section", { class: "card" }, h("h2", { text: "Remembered devices" }),
+    h("p", { class: "hint", text: "These browsers sign in without a password or code for up to 30 days after their last visit. Forget any you do not recognise. Managing people (the Team page) still asks for a fresh code." }),
+    list);
 }

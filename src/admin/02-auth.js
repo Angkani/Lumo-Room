@@ -51,17 +51,21 @@ function viewSetupClosed() {
 function viewLogin() {
   var email = h("input", { type: "email", autocomplete: "username", required: true, autofocus: true });
   var pw = h("input", { type: "password", autocomplete: "current-password", required: true });
+  var rem = h("input", { type: "checkbox", id: "rememberDevice" });
+  try { rem.checked = localStorage.getItem("lumo-admin-remember") === "1"; } catch (e) { /* storage blocked: just unticked */ }
+  var remBox = h("label", { class: "check rem" }, rem, h("span", {}, h("b", { text: "Remember this device for 30 days" }), h("small", { text: "Only on your own computer or phone. You will not need the password or the code here again, and “Sign out” forgets it." })));
   var err = h("p", { class: "err", role: "alert" }), btn = submitBtn("Continue");
   var form = h("form", {
     onsubmit: function (e) {
       e.preventDefault(); err.textContent = ""; busy(btn, true, "Checking…");
-      api("login", { email: email.value, password: pw.value }).then(function (j) {
+      try { localStorage.setItem("lumo-admin-remember", rem.checked ? "1" : "0"); } catch (e2) { /* ignore */ }
+      api("login", { email: email.value, password: pw.value, remember: rem.checked }).then(function (j) {
         busy(btn, false);
         if (!j.ok) { err.textContent = j.message || "Could not sign in."; pw.value = ""; pw.focus(); return; }
         applySession(j);
       });
     },
-  }, field("Email", email), field("Password", pw), err, btn);
+  }, field("Email", email), field("Password", pw), remBox, err, btn);
   return authCard("Sign in", "Use your team account.", form);
 }
 

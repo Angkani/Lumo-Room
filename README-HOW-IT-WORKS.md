@@ -54,6 +54,18 @@ then set up the authenticator app (scan the QR code) and **save your 8 recovery 
   No codes? Ask an owner to press **Reset 2-step** for you.
 * **Forgot your password?** Ask an owner to press **Reset password**. You get a new temporary one.
 * You are signed out automatically after **2 hours** of no activity and **12 hours** at most.
+* **Remember this device (so you do not retype the password and code every time).** Tick **Remember this device for 30 days** on the sign-in
+  screen, then sign in normally once (password and code). On that browser the admin opens by itself from then on, even after you close it or
+  leave it idle. It is meant for **your own computer or phone**, never a shared one.
+  * It is forgotten after **30 days without a visit**, and at the most **90 days** after the sign-in where you typed the password and code.
+  * **Sign out** forgets the device. **My account** lists your remembered devices; press **Forget** on any you do not recognise.
+    "Sign out on all devices", a changed password, or an owner switching you off / resetting your password or 2-step also forgets them all.
+  * It only works in the **same kind of browser** that was remembered (a browser update is fine). Its secret code is **replaced at every use**, so a
+    copied cookie stops working and the whole device is forgotten if an old copy is ever replayed.
+  * **Managing people** (the Team page: add, role, switch off, reset, remove) still asks for a **fresh 6-digit code** on a remembered device, valid
+    for 15 minutes. Everyday work never asks.
+  * Your **password is never stored** by the site. To avoid retyping it elsewhere, let your browser or password manager save it: the sign-in form is
+    set up for that (email, password and one-time-code fields).
 * After 5 wrong passwords for the same email, sign-in is paused for 15 minutes. This protects you from guessers.
 * **Never share your login**, even with a teammate. Ask an owner to add them. Everything you do is recorded under your name.
 
@@ -401,6 +413,7 @@ Layers, from the outside in:
 | **Every value is checked on the server** (right type, length, link must be https, Drive IDs cleaned); database queries only get checked plain values | Database injection |
 | **Roles checked on the server**, last owner protected | A hand-made request pretending to be an owner |
 | **Auto sign-out** (2 h idle, 12 h max), one-time recovery codes | Forgotten open laptops, lost phones |
+| **Remembered devices** are optional, expire, rotate their secret at every use, only ever store a hash, can be forgotten, and still need a fresh code for managing people | A stolen laptop or a copied cookie |
 | **Activity log of everything** | Knowing what happened |
 | **Publishing only calls Vercel's address**, rebuild only reads published projects | Tricking the server into calling somewhere else |
 | **Build stops** if the database cannot be read | An outage or error never wipes the live site |

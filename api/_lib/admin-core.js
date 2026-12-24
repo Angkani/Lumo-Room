@@ -4,7 +4,7 @@
 import { getDb, dbConfigured } from "./db.js";
 import { audit } from "./guard.js";
 import { readJson, json, clientIp, sameSite } from "./http.js";
-import { loadSession, nextStep } from "./session.js";
+import { loadSession, nextStep, STEPUP_MS } from "./session.js";
 import { safeEqual } from "./crypto.js";
 import { Fail, Bad } from "./validate.js";
 import * as A from "./auth-ops.js";
@@ -24,6 +24,9 @@ const OPS = {
   "logout": ["any", A.opLogout],
   "me.password": ["pw", A.opPassword],
   "me.logoutAll": ["ok", A.opLogoutAll],
+  "me.devices": ["ok", A.opDevices],
+  "me.forgetDevice": ["ok", A.opForgetDevice],
+  "me.stepup": ["ok", A.opStepUp],
   "mfa.verify": ["mfa", A.opMfaVerify],
   "mfa.enroll.start": ["enroll", A.opEnrollStart],
   "mfa.enroll.confirm": ["enroll", A.opEnrollConfirm],
@@ -64,6 +67,9 @@ const OPS = {
   "users.resetMfa": ["owner", U.opUsersResetMfa],
   "users.delete": ["owner", U.opUsersDelete],
 };
+
+// what a quietly signed-in (remembered) device may only do after typing a fresh authenticator code: managing other people's access
+const NEEDS_FRESH_CODE = new Set(["users.create", "users.setRole", "users.setDisabled", "users.resetPassword", "users.resetMfa", "users.delete"]);
 
 function sameOrigin(req) {
   const site = String(req.headers["sec-fetch-site"] || "");
@@ -111,6 +117,10 @@ export async function handleAdmin(req, res) {
         await audit(ctx.db, ctx, "denied", body.op);
         return json(res, 403, { ok: false, error: "role", message: "Only owners can do that." });
       }
+    }
+
+    if (ctx.sess && ctx.sess.viaDevice && NEEDS_FRESH_CODE.has(body.op) && Date.now() - (ctx.sess.stepUpAt || 0) > STEPUP_MS) {
+      return json(res, 403, { ok: false, error: "reauth", message: "For safety, type a fresh code from your authenticator app first." });
     }
 
     const out = await fn(ctx, body);

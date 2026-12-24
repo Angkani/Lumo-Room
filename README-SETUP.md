@@ -301,6 +301,9 @@ Open the live site in a normal window and a private window. Tick each one.
     pressing **Edit** on a crew card makes it open smoothly. **Behind the Lens** > a card > **Add software**: paste a Drive link, an image address or an
     `<img src="…">` embed code into **Logo**, or switch on **No icon**. **Rental** > **Add a category**: type a name and press **Add category**, then pick it as a chip in **New item**.
     On the live Home page the Featured films strip no longer shows a word on the cursor.
+9j. ☐ **Remember this device (v2.5):** sign in on your own computer with **Remember this device for 30 days** ticked (password and code once). Close the browser,
+    open `/admin` again: you are in without typing anything. **My account** lists the device. Try **Team > Add a teammate**: it asks for a fresh authenticator
+    code, then continues. No new Vercel settings are needed; the database gets one tiny `devices` collection that tidies itself.
 10. ☐ **Check the public site still hides things:** press F12 on the home page, Ctrl+Shift+F, search for
     `mongodb`, `ADMIN_SECRET`, a Drive ID: **no results**.
 11. ☐ Delete `SETUP_TOKEN` from Vercel and redeploy (section 6.6).
