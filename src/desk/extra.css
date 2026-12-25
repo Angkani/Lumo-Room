@@ -1,0 +1,24 @@
+/* ───── Lumo Desk additions: opening screen, save status, brand mark ───── */
+.boot{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:var(--side);color:#E9E5D8;padding:24px;transition:opacity .35s ease,visibility .35s}
+.boot.off{opacity:0;visibility:hidden;pointer-events:none}
+.boot .bt{max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.boot p{margin:0;font:500 15px/1.55 var(--body)}
+.boot .bspin{display:none;width:30px;height:30px;border-radius:50%;border:2px solid #3A3526;border-top-color:var(--gold-hi);animation:bspin .9s linear infinite}
+.boot.busy .bspin{display:block}
+@keyframes bspin{to{transform:rotate(360deg)}}
+.boot .bbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.boot .btn{background:transparent;border-color:#4A4433;color:#E9E5D8;text-decoration:none;cursor:pointer}
+.boot .btn:hover{border-color:var(--gold-hi)}
+.boot .btn.gold{background:var(--gold);border-color:var(--gold);color:#17150F}
+.syncst{font:600 11px var(--display);letter-spacing:.04em;color:#9B957F;text-align:center;min-height:1.4em;transition:color .25s}
+.syncst[data-s=saving]{color:var(--gold-hi)}
+.syncst[data-s=offline],.syncst[data-s=error]{color:#F3C77A}
+.syncst.sm{font-size:10.5px;color:var(--mut)}
+.syncst.sm[data-s=saving]{color:var(--au)}
+.syncst.sm[data-s=offline],.syncst.sm[data-s=error]{color:#C97D10}
+.sbf a.btn{display:block;text-decoration:none;text-align:center}
+.sbh{justify-content:flex-start}.sbh .x{margin-left:auto}
+.brandlg{height:30px;width:auto;max-width:120px;object-fit:contain;margin:0 10px 0 2px;align-self:center}
+.brandlg[hidden]{display:none}
+.brandlg.mono{filter:brightness(0) invert(1)}
+@media (prefers-reduced-motion:reduce){.boot .bspin{animation-duration:3s}}

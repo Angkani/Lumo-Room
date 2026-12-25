@@ -1,0 +1,38 @@
+
+/* ───── LUMO THEME: the website's colours and fonts (nothing else is changed) ───── */
+:root{--bg:#F5F3EC;--pn:#fff;--ink:#1B1A16;--mut:#6B675B;--ln:#E3DFD2;--au:#A5863C;--au2:#F3EBD5;--wr:#C97D10;--side:#17150F;--gold:#B8955A;--gold-hi:#D3B676;
+  --display:'Outfit','Lumo Peso','Albert Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --body:'Albert Sans','Lumo Peso','Helvetica Neue',Arial,sans-serif}
+body{font-family:var(--body)}
+h1,h2,h3,.btn,.me,.seg button,.nav button,.chip,.tabs button,.next,.tag,.bdg,.lbl,.sec,.hc small,.hc b,.stat small,.stat b,.pillst,.dh b,.pk b,.nt b,.toast,.tabbar button,.dash .kpi b,.dash .kpi small,.dash .box h4,.dft .tot b,.dft .tot small,.fcard>h3,.fcard>summary,.sbl,.sbf label,.sbh h1{font-family:var(--display)}
+.dash{font-family:var(--body)}
+/* the sidebar is dark, like the admin and the website footer */
+.sb{background:var(--side);border-right-color:#2B271D;color:#E9E5D8}
+.sbh h1{color:#fff}.sbh h1 small{color:var(--gold-hi)}.sbh .x{color:#CFC9B8}
+.sbl,.sbf label{color:#9B957F}
+.sb .seg{background:#241F16}
+.sb .seg button{color:#CFC9B8}.sb .seg button:hover:not(.on){color:#fff}
+.sb .seg button.on{color:#17150F}
+.sb .seg>.pill{background:var(--gold-hi);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.nav button{color:#CFC9B8}
+.nav button:hover:not(.on){color:#fff}
+.nav button.on{color:#fff}
+.nav>.pill{background:#2D281B;box-shadow:inset 3px 0 0 var(--gold),0 4px 12px rgba(0,0,0,.35)}
+.sb .btn{background:transparent;border-color:#3A3526;color:#E9E5D8}
+.sb .btn:hover{border-color:var(--gold-hi);background:#241F16}
+.sb .btn.gold{background:var(--gold);border-color:var(--gold);color:#17150F}
+.sb .btn.gold:hover{background:var(--gold-hi);border-color:var(--gold-hi)}
+.sb .btn.due{border-color:#E0961E;background:#3A2C12;color:#F3C77A}
+.sb select.me{background:#241F16;border-color:#3A3526;color:#E9E5D8}
+.sbf{border-top-color:#2B271D}
+/* gold buttons use the website's gold with dark text */
+.btn.gold,.next{background:var(--gold);border-color:var(--gold);color:#17150F}
+.btn.gold:hover{background:var(--gold-hi);border-color:var(--gold-hi)}
+.next:hover{background:var(--gold-hi)}
+.btn.pri{background:var(--ink);border-color:var(--ink)}
+.tabbar .plus i{background:var(--gold);color:#17150F;box-shadow:0 6px 16px rgba(184,149,90,.45)}
+.tabbar button.on svg{color:var(--au)}
+.hbar,.dash .hb .bar i{background:linear-gradient(90deg,var(--gold-hi),var(--au))}
+.dash .kpi.gold{background:linear-gradient(135deg,#F3EBD5,#E6D5A3);border-color:#D9C27A}
+.dash .kpi.dark{background:var(--side);border-color:var(--side)}
+@media(max-width:900px){.sb{box-shadow:none}}

@@ -37,7 +37,7 @@ var viewHost = null;
 function shell() {
   var owner = S.user.role === "owner";
   var nav = h("nav", { class: "nav", "aria-label": "Main" });
-  var items = [["#/projects", "Projects"], ["#/films", "Films"], ["#/brands", "Brands"], ["#/crew", "Behind the Lens"], ["#/rental", "Rental"]].concat(owner ? [["#/team", "Team"]] : []).concat([["#/activity", "Activity"]]).concat(owner ? [["#/settings", "Settings"]] : []).concat([["#/account", "My account"]]);
+  var items = [["#/projects", "Projects"], ["#/films", "Films"], ["#/brands", "Brands"], ["#/crew", "Behind the Lens"], ["#/rental", "Rental"]].concat(owner ? [["/desk", "Desk"]] : []).concat(owner ? [["#/team", "Team"]] : []).concat([["#/activity", "Activity"]]).concat(owner ? [["#/settings", "Settings"]] : []).concat([["#/account", "My account"]]);
   items.forEach(function (it) { nav.appendChild(h("a", { href: it[0], "data-r": it[0], text: it[1] })); });
   pubHost = h("div", { class: "pub" });
   viewHost = h("main", { class: "view", id: "view", tabindex: "-1" });

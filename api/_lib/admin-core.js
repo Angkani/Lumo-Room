@@ -15,6 +15,7 @@ import * as F from "./film-ops.js";
 import * as K from "./crew-ops.js";
 import * as R from "./rental-ops.js";
 import * as H from "./shot-ops.js";
+import * as D from "./desk-ops.js";
 
 // who may call what:  none = anyone | any = any session | change/mfa/enroll = that exact step | ok = fully signed in | owner = fully signed in + owner
 const OPS = {
@@ -66,10 +67,16 @@ const OPS = {
   "users.resetPassword": ["owner", U.opUsersResetPassword],
   "users.resetMfa": ["owner", U.opUsersResetMfa],
   "users.delete": ["owner", U.opUsersDelete],
+  // the Desk (receipts and quotations): owner only
+  "desk.load": ["owner", D.opDeskLoad],
+  "desk.save": ["owner", D.opDeskSave],
+  "desk.logs": ["owner", D.opDeskLogs],
+  "desk.img": ["owner", D.opDeskImg],
+  "desk.reset": ["owner", D.opDeskReset],
 };
 
 // what a quietly signed-in (remembered) device may only do after typing a fresh authenticator code: managing other people's access
-const NEEDS_FRESH_CODE = new Set(["users.create", "users.setRole", "users.setDisabled", "users.resetPassword", "users.resetMfa", "users.delete"]);
+const NEEDS_FRESH_CODE = new Set(["users.create", "users.setRole", "users.setDisabled", "users.resetPassword", "users.resetMfa", "users.delete", "desk.reset"]);
 
 function sameOrigin(req) {
   const site = String(req.headers["sec-fetch-site"] || "");

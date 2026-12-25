@@ -1,0 +1,14 @@
+/* Lumo Desk — the report window (the dashboard styles come from dash.css, added in front of this by the build) */
+@font-face{font-family:'Outfit';font-style:normal;font-weight:100 900;font-display:swap;src:url(/desk/font-outfit.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Albert Sans';font-style:normal;font-weight:100 900;font-display:swap;src:url(/desk/font-albert-sans.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Lumo Peso';font-style:normal;font-weight:100 900;font-display:swap;src:url(/desk/font-montserrat-ext.woff2) format('woff2');unicode-range:U+20B1}
+body{margin:0;background:#F5F3EC;font-family:'Albert Sans','Lumo Peso',Arial,sans-serif}
+.dash{font-family:'Albert Sans','Lumo Peso',Arial,sans-serif}
+.dash .kpi b,.dash .kpi small,.dash .box h4{font-family:'Outfit','Lumo Peso','Albert Sans',Arial,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:24px}
+.bar{position:sticky;top:0;background:#17150F;border-bottom:1px solid #2B271D;padding:10px 24px;display:flex;justify-content:flex-end;z-index:5}
+.bar button{border:0;background:#B8955A;color:#17150F;border-radius:99px;padding:9px 20px;font:600 12px 'Outfit','Albert Sans',Arial,sans-serif;cursor:pointer}
+.bar button:hover{background:#D3B676}
+.pmsg{max-width:520px;margin:60px auto;text-align:center;font:500 15px/1.6 'Albert Sans',Arial,sans-serif;color:#6B675B}
+@page{size:A4 landscape;margin:8mm}
+@media print{.bar,.pmsg{display:none}body{background:#fff}.wrap{padding:0;max-width:none;zoom:.62}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

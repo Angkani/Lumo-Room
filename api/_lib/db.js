@@ -50,6 +50,8 @@ export async function ensureIndexes(db) {
     ["devices", { expireAt: 1 }, { expireAfterSeconds: 0 }],
     ["attempts", { exp: 1 }, { expireAfterSeconds: 0 }],
     ["audit", { at: 1 }, { expireAfterSeconds: 400 * 86400 }],
+    ["desklogs", { exp: 1 }, { expireAfterSeconds: 0 }],
+    ["desklogs", { t: -1 }, {}],
   ];
   await Promise.all(jobs.map(([c, key, opt]) => db.collection(c).createIndex(key, opt).catch((e) => console.error("[admin] index:", c, e.message))));
 }

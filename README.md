@@ -22,6 +22,7 @@ src/
                   projects.js (starting import / fallback only. Use /admin for projects)
   styles/         01-tweaks.css = EASY TWEAKS (sizes, weights, colours, camera feel); the rest is design
   engine/         the code that runs the public site (13 small files)
+  desk/           the Desk: receipts, quotations, invoices, payments, inventory (pieces: app.js, store.js = saving, boot.js, print.js, *.css)
   admin/          the admin page (sign-in, projects, films, brands, Behind the Lens, rental, team, activity) + pv.* (the sandboxed gallery/logo preview frame, served at /pv)
   scripts/boot.js theme + fonts start-up
   index.html      the public page template
@@ -29,8 +30,10 @@ static/           copied as-is: icons/, 404.html, favicon, fonts
 api/
   admin.js        the ADMIN door (POST /api/admin). Everything goes through its checks
   cron.js         optional daily check that refreshes the Recent bar
+  desk.js         the DESK page handler (/desk, /desk/print, /desk/report): sends the back-office app only to a signed-in owner, 'Not found' to everybody else
   m.js            the PICTURE handler (/m/<code> -> the real picture from Drive; cuts out a crop with `sharp` when the code carries one)
   inquiry.js      the INQUIRY handler (Inquire form -> your Google Form)
+  _desk/          the built Desk (made by `npm run build` from src/desk/; not public, served only by desk.js)
   _lib/           shared code (passwords, 2-step, sessions, validation, database, catalog rules)
 build.mjs         builds dist/: minify, scramble Drive IDs, read projects from Atlas, build /admin, leak check
 dev-server.mjs    `npm run dev`: runs the site + handlers on your computer
@@ -50,6 +53,6 @@ come from the database.
 
 ## Good to know
 
-* Vercel's free **Hobby** plan is for personal, non-commercial use and allows 12 functions (this uses 5). A studio with
+* Vercel's free **Hobby** plan is for personal, non-commercial use and allows 12 functions (this uses 6). A studio with
   paying clients should use **Pro**.
 * Never commit `.env`. Never change `ADMIN_SECRET` once people have accounts (README-SETUP, section 1).

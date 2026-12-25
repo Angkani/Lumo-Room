@@ -1,0 +1,39 @@
+/* ═══════════════ START-UP (added for the Lumo site) ═══════════════ */
+function applyBrand(){
+  var t=BRAND.dark||BRAND.logo,im=$('#brandLg');
+  if(t&&im){im.src='/m/'+t+'?w=200';im.hidden=false;im.classList.toggle('mono',!!BRAND.mono&&!BRAND.dark)}
+  var f=$('#fav');if(f&&BRAND.fav)f.href='/m/'+BRAND.fav+'?w=200';
+}
+function boot(){
+  showBoot('Opening the Desk…');
+  deskApi('desk.load',{}).then(function(j){
+    if(SYNC.out)return;
+    if(!j||!j.ok){
+      showBoot(j&&j.error==='role'?'Only the owner can open the Desk.':(j&&j.message)||'Could not open the Desk.',[{t:'Try again',gold:1,fn:boot},{t:'Back to admin',href:'/admin',same:1}],false);
+      return;
+    }
+    GEAR=j.gear||[];BRAND=j.brand||{};
+    var base=seed(),m=j.meta,st;
+    if(m){
+      META_REV=m.rev||0;delete m.rev;
+      st={v:2,dv:m.dv||DV,team:m.team||[],lastBackup:m.lastBackup||0,app:m.app||base.app,divisions:m.divisions&&m.divisions.length?m.divisions:base.divisions,inv:m.inv||{},docs:[],logs:[]};
+    }else{st=base;st.inv={}}                                   /* the very first time: start with the standard setup (two divisions) */
+    j.docs.forEach(function(d){REV[d.id]=d.rev||0;delete d.rev});
+    st.docs=j.docs;
+    st.ui=Object.assign({},base.ui,uiLoad());
+    st=normalize(st);
+    applyGear(st);
+    S=st;
+    if(!curDiv()||!divById(S.ui.div))S.ui.div=S.divisions[0].id;
+    if(!cur()){var l0=visibleDocs();S.ui.sel=l0.length?l0[0].id:null}
+    SNAP={};S.docs.forEach(function(d){SNAP[d.id]=h53(JSON.stringify(d))});
+    META_SNAP=m?JSON.stringify(metaData()):'';
+    NOIDX=null;DOCMAP=null;LOGSTATE=0;
+    BOOTED=true;
+    renderAll();$('#q').value=S.ui.q||'';
+    applyBrand();setSt('saved');hideBoot();
+    if(!m)syncTouch(true);                                      /* first time: save the standard setup right away */
+    if(j.truncated)toast('The Desk holds more than '+S.docs.length+' documents; only the newest part is shown. Export a backup and tidy up.');
+  });
+}
+boot();

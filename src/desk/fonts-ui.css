@@ -1,0 +1,5 @@
+/* Lumo website fonts, kept on this server (the Desk never loads anything from another website). Outfit = headings, buttons, numbers; Albert Sans = text. */
+@font-face{font-family:'Outfit';font-style:normal;font-weight:100 900;font-display:swap;src:url(/desk/font-outfit.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Albert Sans';font-style:normal;font-weight:100 900;font-display:swap;src:url(/desk/font-albert-sans.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* the peso sign is not in the two fonts above, so it is drawn from Montserrat's extended set (the document paper uses Montserrat too) */
+@font-face{font-family:'Lumo Peso';font-style:normal;font-weight:100 900;font-display:swap;src:url(/desk/font-montserrat-ext.woff2) format('woff2');unicode-range:U+20B1}

@@ -249,6 +249,45 @@ if (existsSync(join(adminDir, "index.html"))) {
   for (const [name, text] of Object.entries(adminFiles)) { mkdirSync(join(DIST, name, ".."), { recursive: true }); writeFileSync(join(DIST, name), text); }
 }
 
+// ---- 7c. the Desk (/desk, owner only): built into api/_desk/ (NOT into the public dist/), and served by api/desk.js only after sign-in
+// Its pieces live in src/desk/. They are joined into: app.js, app.css, and the print / report windows' own small files.
+const deskDir = join(SRC, "desk");
+const deskOut = join(ROOT, "api", "_desk");
+let deskBytes = 0;
+if (existsSync(join(deskDir, "app.js"))) {
+  const mj = (code) => transform(code, { minify: true, target: "es2018", legalComments: "none", charset: "utf8", loader: "js" }).then((r) => r.code);
+  const mc = (code) => transform(code, { loader: "css", minify: true, legalComments: "none", target: ["chrome90", "firefox90", "safari14", "edge90"] }).then((r) => r.code);
+  const dp = (n) => read(join(deskDir, n));
+  const deskJs = await mj("(function(){'use strict';\n" + [dp("qr.js"), dp("app.js"), dp("store.js"), dp("boot.js")].join("\n;\n") + "\n})();");
+  const out = {
+    "app.js": deskJs,
+    "app.css": await mc([dp("fonts-ui.css"), dp("fonts-paper.css"), dp("sheet.css"), dp("base.css"), dp("dash.css"), dp("theme.css"), dp("extra.css")].join("\n")),
+    "sheet.css": await mc([dp("fonts-paper.css"), dp("sheet.css")].join("\n")),
+    "pview.css": await mc(dp("pview.css")),
+    "report.css": await mc([dp("dash.css"), dp("report.css")].join("\n")),
+    "print.js": await mj(dp("print.js")),
+  };
+  const body = dp("body.html");
+  const page = (f) => minifyHtml(read(join(deskDir, f)).replace("{{body}}", body), { collapseWhitespace: true, conservativeCollapse: true, removeComments: true, removeAttributeQuotes: false, removeOptionalTags: false, keepClosingSlash: true, minifyCSS: false, minifyJS: false });
+  out["index.html"] = await page("index.tpl.html");
+  out["print.html"] = await page("print.tpl.html");
+  out["report.html"] = await page("report.tpl.html");
+  rmSync(deskOut, { recursive: true, force: true });
+  mkdirSync(deskOut, { recursive: true });
+  for (const [n, c] of Object.entries(out)) { writeFileSync(join(deskOut, n), c); deskBytes += c.length; }
+  for (const [src, dst] of [["outfit", "font-outfit"], ["albert-sans", "font-albert-sans"], ["montserrat", "font-montserrat"], ["montserrat-ext", "font-montserrat-ext"]]) {
+    const b = readFileSync(join(deskDir, "fonts", src + ".woff2")); writeFileSync(join(deskOut, dst + ".woff2"), b); deskBytes += b.length;
+  }
+  // the site logo (scrambled code, never a Drive ID) so the Desk can show it; the file is optional
+  writeFileSync(join(deskOut, "brand.json"), JSON.stringify(BRAND));
+  // the page may never contain anything private either
+  const deskText = Object.values(out).join("\n");
+  for (const k of ["ADMIN_SECRET", "SETUP_TOKEN", "MONGODB_URI", "VERCEL_DEPLOY_HOOK_URL", "GOOGLE_API_KEY", "PAGESPEED_API_KEY", "CRON_SECRET", "MEDIA_SECRET"]) {
+    const v = (process.env[k] || "").trim();
+    if (v.length >= 8 && deskText.includes(v)) throw new Error("PRIVATE DATA FOUND IN THE DESK FILES: the value of " + k);
+  }
+}
+
 // ---- 8. leak check: nothing private may be inside the finished files
 const outText = Object.values(files).join("\n");
 for (const k of ["ADMIN_SECRET", "SETUP_TOKEN", "MONGODB_URI", "VERCEL_DEPLOY_HOOK_URL", "GOOGLE_API_KEY", "PAGESPEED_API_KEY", "CRON_SECRET", "MEDIA_SECRET"]) {
@@ -269,6 +308,7 @@ log(`index.html ${kb(html.length)} | app.js ${kb(appJs.length)} (${kb(gzipSync(a
 log(`crew page: ${data.TEAM.length} (from ${crewFrom}) | rental items: ${data.GEAR.length} (from ${gearFrom})`);
 log(`projects: ${catalogCount} (from ${catalogSource}) | extra films: ${filmCount} | brands: ${((CONFIG.brands && CONFIG.brands.items) || []).length}`);
 if (Object.keys(adminFiles).length) log(`admin page built: /admin (${kb(Object.values(adminFiles).reduce((n, t) => n + t.length, 0))})`);
+if (deskBytes) log(`desk built into api/_desk/ (${kb(deskBytes)}, served only to a signed-in owner)`);
 log(`brand icons found in static/icons: ${iconFiles.length}`);
 log(`site address: ${site || "(not set, link previews and sitemap are skipped)"}`);
 log("leak check: OK, no Drive ID, form link or form question code in dist/");

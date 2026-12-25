@@ -35,6 +35,7 @@ site is put together. You do not need to know how to code.
 | **Delete** a project forever | ❌ | ✅ |
 | Add / remove people, reset passwords and 2-step | ❌ | ✅ |
 | Change the "Recent" rules (Settings) | ❌ | ✅ |
+| Open the **Desk** (receipts, quotations, payments) | ❌ | ✅ |
 
 Give most teammates **Editor**. Keep **Owner** for two trusted people (so there is always a backup).
 The system never lets the last owner be removed.
@@ -384,6 +385,52 @@ Until then both pages say *"Not copied into the admin yet"*: press **Publish** o
 * The admin's strict page policy is unchanged: no inline scripts or styles, nothing loaded from other websites. Motion only changes classes and a few style
   values from the script file.
 
+## 9e. The Desk: receipts, quotations, invoices and payments (owners only)
+
+The **Desk** is the business back office: it makes quotations, invoices, receipts and equipment checklists, records payments,
+keeps an inventory, and shows the money overview. Owners open it from **Desk** in the admin menu (address: `/desk`).
+
+**Who can see it.** Only a signed-in **owner**. Everybody else (visitors, search engines, editors, owners who are signed out) gets the same
+plain "Not found" they would get for a page that does not exist. There is no login form on `/desk` and no link to it anywhere public.
+The Desk's code is not part of the public website folder: the server sends it only after it has checked the sign-in.
+A remembered device (section 3) walks in quietly, like everywhere else.
+
+**What looks the same, what is new.** The Desk keeps every feature and animation of the original single file. Only the look follows the website:
+the website's gold and dark colours and its fonts (Outfit for headings and buttons, Albert Sans for text). The **printed paper** (quotation, invoice,
+receipt, checklist) keeps its own design and its Montserrat font on purpose. Fonts are served by the Desk itself, nothing is loaded from other websites.
+
+**Your rental inventory is the website's gear.** In the **Rentals** workspace, *Inventory → Items* shows the gear you manage on the **Rental** page (name, photo,
+short line, what is included). Those four things are edited on the Rental page only (reload the Desk to see changes). In the Desk you add what only the
+back office knows: **the rate you actually bill**, **units in stock** (stock is checked on invoices and receipts), and **available / not available**.
+Add-ons and packages belong to the Desk. If an item's only photo is a web link (not Google Drive), the Desk shows a small placeholder instead, because it only shows
+this site's own picture addresses. In *Settings* you can switch another workspace to use the website's gear instead (only one workspace can).
+
+**Pictures** in the Desk (a logo, a package photo) are **Google Drive links**: *Add Drive link*, paste the link (shared as "Anyone with the link"). Nothing is uploaded.
+
+**Saving.** There is no Save button. About two seconds after you stop typing, the Desk saves what changed. The small word under the menu says **Saved**,
+**Saving…**, **Offline — will retry** or **Not saved**. If you close the tab straight away, the last change is still sent. If two devices change the same
+document, the newer one wins and you are told. If the sign-in ends while the Desk is open, it shows a message and keeps what you typed until you sign in again.
+
+**Backups.** *Back up data* downloads one file (settings, documents, activity). *Settings → Import backup* restores such a file, and it also accepts the backup
+file of the old single-file Desk: your rental items are matched to the website's gear by name (stock and rate come along), and pictures that were uploaded as files
+cannot come along (add them again as Drive links). Before anything is replaced, a copy of what is in the Desk now is downloaded automatically. Restoring wipes the Desk
+first, so on a remembered device it asks for a fresh authenticator code.
+
+**How little it asks of the free database.**
+
+| What | Database work |
+|---|---|
+| Opening the Desk | 1 read of the settings, 1 of the documents, 1 of the gear list (one request, no extra sign-in check) |
+| Working | nothing at all while you type, move around or leave it open (it never asks "is there news?") |
+| Saving | one request about 2 seconds after you stop; **only the documents that changed**; one small record per document (payments are inside it) |
+| Activity list | read only when you open *Records → Activity*; each line deletes itself after 180 days |
+| Pictures and gear | never copied: the gear is read where it already lives, pictures are links |
+
+Rough size: a document is about 1–3 KB, so 1,000 documents are only a few MB of the free 512 MB.
+
+**Printing.** *Print* and *Download PDF* open a print window (`/desk/print`) with A4 or quarter-page A6 and fronts / backs; *Open report page* opens `/desk/report`.
+Both are pages of the Desk, so they have the same protection. If your browser blocks pop-ups, allow them for the site.
+
 ## 10. What is NOT in the admin yet
 
 * **Site text, colours, sizes, the hero, the top-bar words:** still in `src/content/site.js` and `src/styles/01-tweaks.css` (see section 12).
@@ -407,13 +454,14 @@ Layers, from the outside in:
 | **Same message for unknown email / wrong password**, same timing | Finding out who has an account |
 | **Session cookie the page's code cannot read** (HttpOnly), only sent from our own site (SameSite=Strict), tied to your browser | Stealing a login through the page, or from another website |
 | **Secret request token (CSRF) + same-site check + JSON only** | Another website tricking your browser into clicking things as you |
-| **Strict page policy (CSP)**: only our own script, no inline script, nothing from other sites; cannot be put in a frame | Injected or pasted scripts, clickjacking |
+| **Strict page policy (CSP)**: only our own script, no inline script, nothing from other sites; cannot be put in a frame (the Desk allows style attributes for its paper layout, still no inline script) | Injected or pasted scripts, clickjacking |
 | **The gallery preview lives in its own sandboxed page** (`/pv`), never inside the admin | A hostile gallery site cannot touch the admin, and the admin's own policy stays "no other websites" |
 | **Pages are built with plain text only**: whatever you type, even `<script>`, is shown as text, never run | Someone typing code into a project title |
 | **Every value is checked on the server** (right type, length, link must be https, Drive IDs cleaned); database queries only get checked plain values | Database injection |
 | **Roles checked on the server**, last owner protected | A hand-made request pretending to be an owner |
 | **Auto sign-out** (2 h idle, 12 h max), one-time recovery codes | Forgotten open laptops, lost phones |
 | **Remembered devices** are optional, expire, rotate their secret at every use, only ever store a hash, can be forgotten, and still need a fresh code for managing people | A stolen laptop or a copied cookie |
+| **The Desk (`/desk`) is owner-only and invisible to everyone else**: the code is sent only after the sign-in is checked, everything else answers "Not found"; its data goes through the same locked door and checks as the admin; every field is rebuilt on the server from a fixed list; pictures can only be this site's own picture addresses | A visitor finding the back office, a hand-made request filling the database with junk |
 | **Activity log of everything** | Knowing what happened |
 | **Publishing only calls Vercel's address**, rebuild only reads published projects | Tricking the server into calling somewhere else |
 | **Build stops** if the database cannot be read | An outage or error never wipes the live site |
