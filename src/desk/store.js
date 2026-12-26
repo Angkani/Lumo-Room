@@ -7,6 +7,10 @@
      • a document is one small record (payments inside it); pictures are links, never files; the activity list tidies itself away after 180 days. */
 var CSRF=(document.querySelector('meta[name=csrf]')||{}).content||'';
 var REV={},META_REV=0,SNAP={},META_SNAP='',LOGQ=[],GEAR=[],BRAND={},BOOTED=false,LOGSTATE=0;
+/* who is using the Desk: 'owner' (everything) or 'staff' (an editor: documents and payments only; the server enforces it, the page just hides what they cannot use) */
+var ROLE='owner',ME='',ACCTS=[];
+function isStaff(){return ROLE==='staff'}
+function teamAll(){var o=[];ACCTS.concat((S&&S.team)||[]).forEach(function(n){if(n&&o.indexOf(n)<0)o.push(n)});return o}
 var SYNC={t:0,busy:false,again:false,fail:0,halt:false,out:false,state:'saved',p:null};
 var OK_ID=/^[A-Za-z0-9]{3,24}$/;
 
@@ -105,7 +109,7 @@ function setSt(k,msg){
 /* ── what changed since the last save ── */
 function collect(){
   var out={meta:null,docs:[],del:[],logs:LOGQ.slice()},ms=JSON.stringify(metaData());
-  if(ms!==META_SNAP)out.meta={rev:META_REV,json:ms};
+  if(!isStaff()&&ms!==META_SNAP)out.meta={rev:META_REV,json:ms};   /* staff never send the settings */
   var seen={};
   for(var i=0;i<S.docs.length;i++){var d=S.docs[i];seen[d.id]=1;var js=JSON.stringify(d),h=h53(js);if(SNAP[d.id]!==h)out.docs.push({id:d.id,rev:REV[d.id]||0,doc:d,size:byteLen(js),h:h})}
   for(var id in SNAP)if(!seen[id])out.del.push(id);
@@ -135,6 +139,10 @@ function applyResult(c,j){
   if(j.meta&&j.meta.rev&&c.meta){META_REV=j.meta.rev;META_SNAP=c.meta.json}
   c.docs.forEach(function(x){if(j.docs&&j.docs[x.id]){REV[x.id]=j.docs[x.id];SNAP[x.id]=x.h}});
   (j.deleted||[]).forEach(function(id){delete SNAP[id];delete REV[id]});
+  /* two people took the same number at once: the server gave this document the next free one (it is sent again with its new number, which costs one small save) */
+  var rn=j.renumbered||{},rl=[];
+  Object.keys(rn).forEach(function(id){var d=S.docs.filter(function(x){return x.id===id})[0];if(d&&d.no!==rn[id]){d.no=rn[id];rl.push(docLabel(d))}});
+  if(rl.length){NOIDX=null;DOCMAP=null;syncTouch();toast('That number was already taken, so it is now '+rl.join(', ')+'.');renderAll()}
   if(c.logs.length)LOGQ.splice(0,c.logs.length);
   /* someone else (another device or tab) changed the same record first: the newer copy on the server wins, and you are told */
   var cf=j.conflicts||{},names=[];

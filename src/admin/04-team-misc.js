@@ -1,6 +1,6 @@
 /* LUMO ADMIN: team (owners), activity, settings, account. */
 function viewTeam(host) {
-  host.appendChild(h("div", { class: "head" }, h("div", {}, h("h1", { text: "Team" }), h("p", { class: "sub", text: "Everyone who can sign in. Editors add and edit projects. Owners also manage the team and settings." }))));
+  host.appendChild(h("div", { class: "head" }, h("div", {}, h("h1", { text: "Team" }), h("p", { class: "sub", text: "Everyone who can sign in. Editors add and edit projects, and can use a limited Desk (documents and payments only). Owners also manage the team, settings and the full Desk." }))));
   var list = h("div", { class: "card" }, h("p", { class: "sub", text: "Loading…" }));
   var addCard = h("section", { class: "card" });
   host.appendChild(list); host.appendChild(addCard);
@@ -25,11 +25,12 @@ function viewTeam(host) {
         };
         return h("div", { class: "urow" },
           h("div", { class: "umain" }, h("b", { text: u.name + (me ? " (you)" : "") }), h("small", { text: u.email })),
-          h("div", { class: "uflags" }, chip(u.role === "owner" ? "Owner" : "Editor", u.role === "owner" ? "gold" : ""), u.disabled ? chip("Switched off", "archived") : null, u.mfa ? chip("2-step on", "published") : chip(u.mustChange ? "Has not signed in yet" : "2-step not set", "draft")),
+          h("div", { class: "uflags" }, chip(u.role === "owner" ? "Owner" : "Editor", u.role === "owner" ? "gold" : ""), u.disabled ? chip("Switched off", "archived") : null, u.role === "owner" ? chip("Full Desk", "gold") : (u.desk ? chip("Limited Desk", "published") : chip("No Desk", "draft")), u.mfa ? chip("2-step on", "published") : chip(u.mustChange ? "Has not signed in yet" : "2-step not set", "draft")),
           h("div", { class: "umeta", text: u.lastLoginAt ? "Last sign-in " + ago(u.lastLoginAt) : "Never signed in" }),
           h("div", { class: "uacts" },
             h("select", { "aria-label": "Role for " + u.email, value: u.role, onchange: function (e) { act("users.setRole", { id: u.id, role: e.target.value }, "Role updated", { title: "Change role?", body: u.email + " will be signed out and will need to sign in again.", ok: "Change role" }); } },
               h("option", { value: "editor", text: "Editor", selected: u.role === "editor" }), h("option", { value: "owner", text: "Owner", selected: u.role === "owner" })),
+            u.role !== "owner" ? h("button", { class: "btn sm", type: "button", text: u.desk ? "Desk: on" : "Desk: off", title: u.desk ? "They can use the limited Desk. Click to switch it off." : "They cannot open the Desk. Click to give them the limited Desk.", onclick: function () { act("users.setDesk", { id: u.id, on: !u.desk }, u.desk ? "Desk switched off for " + u.name : u.name + " can now use the limited Desk"); } }) : null,
             !me ? h("button", { class: "btn sm", type: "button", text: "Reset password", onclick: function () { act("users.resetPassword", { id: u.id }, "New temporary password created", { title: "Reset password?", body: u.email + " will be signed out everywhere and given a new temporary password.", ok: "Reset" }); } }) : null,
             !me ? h("button", { class: "btn sm", type: "button", text: "Reset 2-step", onclick: function () { act("users.resetMfa", { id: u.id }, "2-step reset. They will set it up again at next sign-in.", { title: "Reset their 2-step check?", body: "Use this when they lost their phone and recovery codes.", ok: "Reset" }); } }) : null,
             !me ? h("button", { class: "btn sm", type: "button", text: u.disabled ? "Switch on" : "Switch off", onclick: function () { act("users.setDisabled", { id: u.id, disabled: !u.disabled }, u.disabled ? "Switched on" : "Switched off", u.disabled ? null : { title: "Switch off " + u.name + "?", body: "They are signed out and cannot sign in until you switch them on again.", ok: "Switch off" }); } }) : null,
@@ -38,7 +39,7 @@ function viewTeam(host) {
     });
   }
   var email = h("input", { type: "email", required: true, autocomplete: "off" }), name = h("input", { type: "text", required: true, maxlength: "60", autocomplete: "off" });
-  var role = h("select", {}, h("option", { value: "editor", text: "Editor: add and edit projects" }), h("option", { value: "owner", text: "Owner: also manages team and settings" }));
+  var role = h("select", {}, h("option", { value: "editor", text: "Editor: projects + limited Desk" }), h("option", { value: "owner", text: "Owner: also manages team and settings" }));
   var err = h("p", { class: "err", role: "alert" }), btn = h("button", { class: "btn primary", type: "submit", text: "Add person" });
   addCard.appendChild(h("h2", { text: "Add a teammate" }));
   addCard.appendChild(h("form", {
@@ -60,7 +61,7 @@ var ACTIONS = {
   "mfa.ok": "Signed in (2-step)", "mfa.recovery": "Signed in with a recovery code", "mfa.fail": "Wrong 2-step code", "mfa.locked": "Blocked: too many wrong codes", "mfa.enrolled": "Turned on 2-step",
   "password.changed": "Changed password", "password.fail": "Wrong current password", "denied": "Tried something not allowed for their role", "setup.badtoken": "Wrong setup token",
   "project.create": "Added project", "project.update": "Edited project", "project.status": "Changed project status", "project.delete": "Deleted project",
-  "user.create": "Added teammate", "user.role": "Changed role", "user.disable": "Switched a person off", "user.enable": "Switched a person on", "user.resetpw": "Reset a password", "user.resetmfa": "Reset 2-step", "user.delete": "Removed a person",
+  "user.create": "Added teammate", "user.role": "Changed role", "user.desk.on": "Gave a person the Desk", "user.desk.off": "Took the Desk from a person", "user.disable": "Switched a person off", "user.enable": "Switched a person on", "user.resetpw": "Reset a password", "user.resetmfa": "Reset 2-step", "user.delete": "Removed a person",
   "project.highlight": "Changed a highlight", "film.feature": "Changed a film on Featured films", "film.create": "Added film", "film.update": "Edited film", "film.status": "Changed film visibility", "film.delete": "Deleted film", "brands.save": "Saved the brands strip",
   "settings.save": "Changed settings", "publish": "Published the site",
 };

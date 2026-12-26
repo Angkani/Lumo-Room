@@ -327,7 +327,7 @@ function headHtml(d){
   var ns=nextStep(d),n=S.ui.checked.length;
   var menu='<div class="menu" id="moreMenu" hidden><button data-a="dup">Duplicate</button>'+
     (others.length?'<div class="mh">Convert to</div>'+others.map(function(k){return '<button data-a="conv:'+k+'">'+esc(div.types[k].label)+'</button>'}).join(''):'')+
-    '<hr><div class="mh">Print</div><button data-a="print">Print this document</button><button data-a="pdf">Download as PDF</button><button data-a="printback">Print the back of the slip</button>'+(n>0?'<button data-a="printsel">Print selected ('+n+')</button>':'')+'<hr><button class="dng" data-a="del">Delete document…</button></div>';
+    '<hr><div class="mh">Print</div><button data-a="print">Print this document</button><button data-a="pdf">Download as PDF</button><button data-a="printback">Print the back of the slip</button>'+(n>0?'<button data-a="printsel">Print selected ('+n+')</button>':'')+(isStaff()?'':'<hr><button class="dng" data-a="del">Delete document…</button>')+'</div>';
   var ops=STATUSES.map(function(x){return '<option'+(d.status===x?' selected':'')+'>'+x+'</option>'}).join('');
   return '<div class="dh1"><button class="ib back" data-a="back" aria-label="Back to list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+esc(docLabel(d))+'</h2><span class="who" data-c="who">'+esc(T.label+' · '+(d.client||'No client yet'))+'</span><span class="sp"></span><div class="moreb"><button class="btn sm" data-a="more">More ▾</button>'+menu+'</div></div>'+
     '<div class="dh2">'+pay+'<select class="stsel" data-f="status" title="Where this job is at">'+ops+'</select>'+(ns?'<button class="next" data-a="'+ns.a+'">'+ns.l+'</button>':'')+'</div>'+
@@ -399,7 +399,7 @@ function formHtml(d){
   h+=sec(++n,'Document info')+'<div class="fg c2"><div class="fld'+(MISS.no?' bad':'')+'"><label>Document number</label><div class="grp"><input data-f="prefix" style="max-width:90px" value="'+esc(d.prefix)+'" placeholder="PRE"><input data-f="no" inputmode="numeric" value="'+esc(d.no)+'"></div>'+(MISS.no?'<small class="h" style="color:#a05f08">Already used by another document</small>':'')+'</div><div></div>'+
     F('Date','date',{t:'date'})+F('Time','time',{t:'time'})+
     (d.type==='quotation'?F('Valid until','due',{t:'date',req:!d.logged}):d.type==='invoice'?F('Due date','due',{t:'date',req:!d.logged}):'')+
-    F('Released by (printed)','sigBy',{req:!d.logged,list:'teamList',ph:'Team member',hint:S.team.length?'Pick a team member or type a name.':'Add your team in Settings to pick from a list.'})+F('Handled by (internal)','staff',{list:'teamList',ph:'Team member'})+'</div></div>';
+    F('Released by (printed)','sigBy',{req:!d.logged,list:'teamList',ph:'Team member',hint:teamAll().length?'Pick a team member or type a name.':'Add your team in Settings to pick from a list.'})+F('Handled by (internal)','staff',{list:'teamList',ph:'Team member'})+'</div></div>';
   /* terms etc. */
   h+='<details class="fcard"><summary>Terms, QR code, footer &amp; signature</summary><div style="padding-top:8px">'+F('Terms &amp; conditions','terms',{area:1,h:150,ph:'One per line'})+
     '<div class="fg c2">'+'<div class="fld"><label>QR code</label><label class="chk" style="margin:8px 0 0"><input type="checkbox" data-f="qrOn"'+(d.qrOn?' checked':'')+'> Print a QR code on this document</label></div>'+F('QR link','qrUrl',{ph:'https://…',hint:'Only the QR code is printed — never the link text.'})+
@@ -518,7 +518,7 @@ function dup(){var o=cur();if(!o)return;var div=divOf(o),n=JSON.parse(JSON.strin
 function convert(type){var o=cur();if(!o)return;var div=divOf(o),n=JSON.parse(JSON.stringify(o)),t=div.types[type];
   n.id=uid();n.srcId=o.id;n.type=type;n.prefix=t.prefix;n.created=n.updated=Date.now();var now=new Date();n.date=iso(now);n.time=hm(now);
   S.docs.push(n);S.ui.sel=n.id;S.ui.dtab='form';DETAIL=true;log('converted',n,'From '+docLabel(o)+' to '+t.label);persist();renderAll();toast('Created '+t.label.toLowerCase()+' from '+docLabel(o))}
-function del(){var d=cur();if(!d||!confirm('Delete '+docLabel(d)+'? This cannot be undone.'))return;
+function del(){if(isStaff())return toast('Only an owner can delete documents.');var d=cur();if(!d||!confirm('Delete '+docLabel(d)+'? This cannot be undone.'))return;
   log('deleted',d,'Deleted');S.docs=S.docs.filter(function(x){return x.id!==d.id});S.ui.checked=S.ui.checked.filter(function(x){return x!==d.id});S.ui.sel=null;DETAIL=false;
   var l=visibleDocs();if(l.length)S.ui.sel=l[0].id;persist();renderAll()}
 
@@ -577,7 +577,7 @@ function renderAll(){
   var perDiv=['docs','inv','set'].indexOf(v)>-1;$('#divSeg').style.display=perDiv?'':'none';$('#divLbl').style.display=perDiv?'':'none';
   var nm=(S.app&&S.app.name)||'Lumo Desk';$('#appName').firstChild.textContent=nm;document.title=nm;$('#mTitle').textContent=nm;
   var dv=curDiv();$('#mDiv').textContent=perDiv?dv.name+' '+dv.sub:'';
-  $('#teamList').innerHTML=S.team.map(function(n){return '<option value="'+esc(n)+'">'}).join('');
+  $('#teamList').innerHTML=teamAll().map(function(n){return '<option value="'+esc(n)+'">'}).join('');
   renderMe();renderBackBtn();renderList();segSoon();
   $('#vDocs').classList.toggle('detail',DETAIL&&!!cur());
   if(v==='docs')renderDoc();
@@ -586,7 +586,7 @@ function renderAll(){
   if(v==='inv'){libMode='manage';var l=curDiv().lib[libTab];if(!l.some(function(x){return x.id===libSel}))libSel=l.length?l[0].id:null;renderLib()}
   if(v==='set')renderSettings();
 }
-function go(v,id){S.ui.view=v;if(id){var d=S.docs.filter(function(x){return x.id===id})[0];if(d){S.ui.div=d.div;S.ui.sel=id;S.ui.tf='';S.ui.pf='';S.ui.q='';S.ui.dtab='form';DETAIL=true}}document.body.classList.remove('sbopen');persist();renderAll()}
+function go(v,id){if(isStaff()&&['dash','docs'].indexOf(v)<0)v='docs';S.ui.view=v;if(id){var d=S.docs.filter(function(x){return x.id===id})[0];if(d){S.ui.div=d.div;S.ui.sel=id;S.ui.tf='';S.ui.pf='';S.ui.q='';S.ui.dtab='form';DETAIL=true}}document.body.classList.remove('sbopen');persist();renderAll()}
 $('#nav').addEventListener('click',function(e){var b=e.target.closest('[data-v]');if(b){DETAIL=false;go(b.dataset.v)}});
 $('#tabbar').addEventListener('click',function(e){var b=e.target.closest('[data-v]');if(b){DETAIL=false;go(b.dataset.v)}});
 $('#menuBtn').addEventListener('click',function(){document.body.classList.add('sbopen')});
@@ -601,7 +601,7 @@ var libTab='items',libSel=null,libMode='manage',libQ='',pickQty={};
 var LIBN={items:'Items',addons:'Add-ons',packages:'Packages'};
 function libEntry(){var l=curDiv().lib[libTab];return l.filter(function(x){return x.id===libSel})[0]}
 function usage(en){var o={docs:0,qty:0,rev:0};if(!en||!en.name)return o;var n=en.name.trim().toLowerCase();S.docs.forEach(function(d){if(d.type==='checklist'||d.status==='Cancelled'||d.div!==curDiv().id)return;var c=calc(d),hit=false;d.items.forEach(function(it,i){if(it.inv===en.id||(!it.inv&&String(it.name||'').trim().toLowerCase()===n)){hit=true;o.qty+=c.rows[i].q;if(d.type==='invoice')o.rev+=c.rows[i].total}});if(hit)o.docs++});return o}
-function openLib(tab){libMode='manage';if(tab)libTab=tab;var l=curDiv().lib[libTab];libSel=l.length?l[0].id:null;if($('#dLib').open)$('#dLib').close();go('inv')}
+function openLib(tab){if(isStaff())return toast('Only an owner can change the inventory.');libMode='manage';if(tab)libTab=tab;var l=curDiv().lib[libTab];libSel=l.length?l[0].id:null;if($('#dLib').open)$('#dLib').close();go('inv')}
 function libEl(){return libMode==='pick'?$('#libBody'):$('#invBody')}
 function bothLib(ev,fn){['#libBody','#invBody'].forEach(function(s){$(s).addEventListener(ev,fn)})}
 function openPick(tab){if(!cur())return;libMode='pick';libTab=tab||'items';libQ='';pickQty={};renderLib();if(!$('#dLib').open)$('#dLib').showModal()}
@@ -630,7 +630,7 @@ function renderLib(){
     T.innerHTML=tabs+'<div class="note" style="margin:0 0 10px">Adding to <b>'+esc(docLabel(d))+'</b>'+(win?' · stock is checked for '+fmtDate(win[0])+(win[1]!==win[0]?' – '+fmtDate(win[1]):''):d.type==='quotation'&&div.kind==='rental'?' · quotations are never limited by stock':'')+'. Prices and details come from the inventory and cannot be typed over on the document.</div>'+
       '<input id="pkQ" placeholder="Search…" value="'+esc(libQ)+'" style="margin-bottom:12px">'+
       (rows.map(function(x){return '<div class="pk">'+(x.img?'<img src="'+esc(x.img)+'" alt="">':'<div class="ph">▢</div>')+'<div><b>'+esc(x.name||'Untitled')+'</b><small>'+(x.rate!==''?peso(num(x.rate)):'No rate yet')+(x.cat?' · '+esc(x.cat):'')+(x.desc?' · '+esc(x.desc):'')+'</small><small>'+pickBadge(d,x)+'</small></div><div class="act"><input class="q" type="number" min="1" step="1" value="'+esc(pickQty[x.id]||1)+'" data-pq="'+x.id+'"><button class="btn sm gold" data-addto="'+x.id+'">Add</button></div></div>'}).join('')||'<p style="color:var(--mut)">'+(list.length?'Nothing matches.':'Nothing here yet — add entries in <b>Inventory</b> first.')+'</p>')+
-      '<div style="display:flex;justify-content:space-between;margin-top:10px"><button class="btn sm" id="pkManage">Manage inventory</button><button class="btn sm" data-close>Done</button></div>';
+      '<div style="display:flex;justify-content:space-between;margin-top:10px">'+(isStaff()?'<span></span>':'<button class="btn sm" id="pkManage">Manage inventory</button>')+'<button class="btn sm" data-close>Done</button></div>';
     $$('[data-close]',T).forEach(function(b){b.onclick=function(){$('#dLib').close();renderAll()}});
     return;
   }
@@ -700,7 +700,7 @@ function renderSettings(){
   var div=curDiv(),tr=Object.keys(div.types).map(function(k){var t=div.types[k];
     return '<div class="g4" style="align-items:end"><label class="f" style="display:flex;gap:7px;align-items:center"><input type="checkbox" data-sp="types.'+k+'.on"'+(t.on?' checked':'')+'> Enabled</label>'+fld('Title','types.'+k+'.label')+fld('Prefix','types.'+k+'.prefix')+fld('Next number','types.'+k+'.next',{num:1})+'</div>'}).join('');
   $('#setBody').innerHTML=
-   '<div class="sec">App</div><div class="g2"><div class="f"><label>App name (top-left)</label><input data-sa="name" value="'+esc(S.app.name)+'"></div><div class="f"><label>Team — one name per line</label><textarea data-st="1" style="min-height:84px" placeholder="Juan Dela Cruz">'+esc(S.team.join('\n'))+'</textarea><div class="note" style="margin-top:4px">Pick who is using the desk from the menu at the top. Their name is filled in as “Released by” on new documents and saved with payments and activity.</div></div></div><div class="sec">This division</div><div class="g3">'+fld('Brand name','name')+fld('Subtitle','sub')+'<div class="f"><label>Type</label><select data-sp="kind"><option value="rental"'+(div.kind==='rental'?' selected':'')+'>Rental (days, checklist)</option><option value="production"'+(div.kind==='production'?' selected':'')+'>Production (scope, deliverables)</option></select></div></div>'+
+   '<div class="sec">App</div><div class="g2"><div class="f"><label>App name (top-left)</label><input data-sa="name" value="'+esc(S.app.name)+'"></div><div class="f"><label>Other people (no account) — one name per line</label><textarea data-st="1" style="min-height:84px" placeholder="Juan Dela Cruz">'+esc(S.team.join('\n'))+'</textarea><div class="note" style="margin-top:4px">'+(ACCTS.length?'<b>Team accounts are added automatically:</b> '+esc(ACCTS.join(', '))+'. Add people here only if they have no account.<br>':'')+'Pick who is using the desk from the menu at the top. Their name is filled in as “Released by” on new documents and saved with payments and activity.</div></div></div><div class="sec">This division</div><div class="g3">'+fld('Brand name','name')+fld('Subtitle','sub')+'<div class="f"><label>Type</label><select data-sp="kind"><option value="rental"'+(div.kind==='rental'?' selected':'')+'>Rental (days, checklist)</option><option value="production"'+(div.kind==='production'?' selected':'')+'>Production (scope, deliverables)</option></select></div></div>'+
    fld('Items of this division come from the website\'s Rental page (name, photo and description are edited there)','gear',{chk:1})+
    '<div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap"><button class="btn sm" id="sLogo">Logo from Drive link</button>'+(BRAND.logo?'<button class="btn sm" id="sLogoSite">Use the website logo</button>':'')+'<button class="btn sm" id="sLogoX">Use default logo</button></div>'+
    '<div class="sec">Document types &amp; numbering — '+esc(div.name+' '+div.sub)+' <span style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--mut)">(switch workspace in the menu to edit the other)</span></div>'+tr+fld('Number digits','digits',{num:1})+
@@ -713,7 +713,7 @@ function renderSettings(){
    '<div class="sec">Divisions &amp; data</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="sAddDiv">+ Add division</button><button class="btn sm danger" id="sDelDiv">Delete this division</button><button class="btn sm" id="sExp">Export backup</button><button class="btn sm" id="sImp">Import backup</button></div>';
 }
 $('#setBody').addEventListener('input',function(e){
-  var el=e.target,p=el.dataset.sp;if(el.dataset.st){S.team=el.value.split('\n').map(function(x){return x.trim()}).filter(function(x,i,a){return x&&a.indexOf(x)===i});if(S.ui.me&&S.team.indexOf(S.ui.me)<0)S.ui.me='';persist();renderMe();return}if(el.dataset.sa){S.app[el.dataset.sa]=el.value;persist();$('#appName').firstChild.textContent=S.app.name;document.title=S.app.name;return}if(!p)return;var v=el.type==='checkbox'?el.checked:(el.dataset.num?num(el.value):el.value);
+  var el=e.target,p=el.dataset.sp;if(el.dataset.st){S.team=el.value.split('\n').map(function(x){return x.trim()}).filter(function(x,i,a){return x&&a.indexOf(x)===i});if(S.ui.me&&teamAll().indexOf(S.ui.me)<0)S.ui.me='';persist();renderMe();return}if(el.dataset.sa){S.app[el.dataset.sa]=el.value;persist();$('#appName').firstChild.textContent=S.app.name;document.title=S.app.name;return}if(!p)return;var v=el.type==='checkbox'?el.checked:(el.dataset.num?num(el.value):el.value);
   setP(curDiv(),p,v);if(p==='gear')gearSwitch(curDiv());persist();
 });
 $('#setBody').addEventListener('change',function(e){if(e.target.dataset.sp==='kind'||e.target.dataset.sp==='gear'){renderSettings()}});
@@ -735,16 +735,19 @@ $('#fileJson').addEventListener('change',function(e){var f=e.target.files[0];e.t
 /* team + backup */
 function renderMe(){
   var s=$('#meSel');if(!s)return;
-  s.innerHTML='<option value="">'+(S.team.length?'Who is working?':'Set up team…')+'</option>'+S.team.map(function(n){return '<option'+(S.ui.me===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'<option value="__add">+ Add team member…</option>';
-  s.value=S.ui.me&&S.team.indexOf(S.ui.me)>-1?S.ui.me:'';
+  if(isStaff()){s.innerHTML='<option>'+esc(ME)+'</option>';s.value=ME;s.disabled=true;s.title='You are signed in as '+ME;return}     /* staff: locked to their own account */
+  var T=teamAll();
+  s.innerHTML='<option value="">'+(T.length?'Who is working?':'Set up team…')+'</option>'+T.map(function(n){return '<option'+(S.ui.me===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'<option value="__add">+ Add someone without an account…</option>';
+  s.value=S.ui.me&&T.indexOf(S.ui.me)>-1?S.ui.me:'';
 }
 $('#meSel').addEventListener('change',function(e){
   var v=e.target.value;
   if(v==='__add'){var n=(prompt('Team member name?')||'').trim();if(n){if(S.team.indexOf(n)<0)S.team.push(n);S.ui.me=n}renderMe();persist();return}
   S.ui.me=v;persist();
-  if(!v&&!S.team.length){go('set')}
+  if(!v&&!teamAll().length){go('set')}
 });
 function doBackup(){
+  if(isStaff())return toast('Only an owner can download a backup.');
   S.lastBackup=Date.now();log('export',null,'Backup downloaded');persist(true);
   var b=$('#bBack');if(b)b.disabled=true;
   fetchLogs(3000).then(function(lg){
@@ -934,9 +937,9 @@ function homeHtml(){
   return '<div class="home">'+c1+c2+c3+c4+'</div>';
 }
 function renderDash(){
-  $('#homeBody').innerHTML=homeHtml();$('#dashBody').innerHTML=dashHTML(true);
+  $('#homeBody').innerHTML=homeHtml();$('#dashBody').innerHTML=isStaff()?'':dashHTML(true);
   var h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
-  $('#ovSub').textContent=g+(S.ui.me?', '+S.ui.me:'')+'. Here is what needs attention, and how the business is doing.';
+  $('#ovSub').textContent=g+(S.ui.me?', '+S.ui.me:'')+(isStaff()?'. Here is what needs attention.':'. Here is what needs attention, and how the business is doing.');
 }
 $('#homeBody').addEventListener('click',function(e){
   var li=e.target.closest('[data-open]');if(li){go('docs',li.dataset.open);return}
@@ -1052,7 +1055,7 @@ $('#recBody').addEventListener('click',function(e){
 var QL=null;
 function qlNew(keep){var div=keep?keep.div:curDiv().id;return {div:div,date:keep?keep.date:today(),client:'',contact:'',docno:'',lines:[{name:'',qty:'1',days:'',rate:''}],discount:'',full:true,paid:'',payDate:'',method:keep?keep.method:'Cash',notes:''}}
 function qlTotal(){var div=divById(QL.div),rent=div.kind==='rental',s=QL.lines.reduce(function(a,l){return a+num(l.qty)*(rent?(num(l.days)||1):1)*num(l.rate)},0);return Math.max(0,s-num(QL.discount))}
-function openQuick(){if(!QL)QL=qlNew();renderQuick();$('#dQuick').showModal()}
+function openQuick(){if(isStaff())return toast('Only an owner can log past work.');if(!QL)QL=qlNew();renderQuick();$('#dQuick').showModal()}
 function renderQuick(){
   var div=divById(QL.div),rent=div.kind==='rental',o=function(v,l,s){return '<option value="'+v+'"'+(s===v?' selected':'')+'>'+l+'</option>'};
   var dn=[];['items','addons','packages'].forEach(function(k){div.lib[k].forEach(function(x){if(x.name)dn.push('<option value="'+esc(x.name)+'">')})});$('#dirList').innerHTML=dn.join('');

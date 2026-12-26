@@ -22,3 +22,25 @@
 .brandlg[hidden]{display:none}
 .brandlg.mono{filter:brightness(0) invert(1)}
 @media (prefers-reduced-motion:reduce){.boot .bspin{animation-duration:3s}}
+
+/* ───── Website · Admin · Desk switch (same look as in the admin) ───── */
+.hop{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;margin:0 0 14px;border-radius:11px;background:#221E14;border:1px solid #2F2A1D;isolation:isolate}
+.hop a{position:relative;z-index:1;text-align:center;padding:7px 4px;border-radius:8px;font:600 12.5px/1.2 var(--display);letter-spacing:.02em;text-decoration:none;color:#A9A38E;transition:color .22s ease,transform .16s ease}
+.hop a:hover,.hop a:focus-visible{color:#fff;outline:none}
+.hop a.on{color:#E2C67F}
+.hop a.on:hover{color:#F1DDA3}
+.hop a:active{transform:scale(.95)}
+.hoppill{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n,3));border-radius:8px;background:#352E1D;box-shadow:inset 0 0 0 1px rgba(226,198,127,.3),0 4px 14px rgba(0,0,0,.28);transition:transform .38s cubic-bezier(.22,1,.36,1);transform:translateX(0)}
+.hop.n3{--n:3}
+.hop.at2 .hoppill{transform:translateX(200%)}
+.hop:has(a:nth-of-type(1):is(:hover,:focus-visible)) .hoppill{transform:translateX(0)}
+.hop:has(a:nth-of-type(2):is(:hover,:focus-visible)) .hoppill{transform:translateX(100%)}
+.hop:has(a:nth-of-type(3):is(:hover,:focus-visible)) .hoppill{transform:translateX(200%)}
+html.leave .mc{opacity:0;transform:translateY(-8px);transition:opacity .17s ease,transform .17s ease}
+html.leave-all .shell{opacity:0;transition:opacity .19s ease}
+@media (prefers-reduced-motion:reduce){.hoppill{transition:none}html.leave .mc,html.leave-all .shell{transition:none}}
+
+/* ───── what a team member (editor) does NOT get: no overview money charts, records, inventory, settings, past-work log or backup (the server refuses these too) ───── */
+body.staff #nav [data-v=recs],body.staff #nav [data-v=inv],body.staff #nav [data-v=set],body.staff #tabbar [data-v=recs],body.staff #tabbar [data-v=inv],body.staff #bQuick,body.staff #bBack{display:none!important}
+body.staff #meSel{opacity:.85;cursor:not-allowed}
+@media (max-width:900px){body.staff .tabbar{grid-template-columns:repeat(3,1fr)}}

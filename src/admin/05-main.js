@@ -33,16 +33,37 @@ function render() {
   if (S.state === "ok") return shell();
 }
 
+// Website · Admin · Desk: one small switch to jump between the three parts of Lumo. The pill glides to whatever you point at; the page fades out and the next one fades in.
+// (Links to /admin and /desk exist ONLY inside these two private pages, never on the public website.)
+function hopBar(here) {
+  var parts = [["/", "Website", "site"], ["/admin", "Admin", "admin"]].concat(S.user.desk ? [["/desk", "Desk", "desk"]] : []);
+  var at = 0; parts.forEach(function (p, i) { if (p[2] === here) at = i; });
+  return h("nav", { class: "hop n" + parts.length + " at" + at, "aria-label": "Switch between the website, the admin and the desk" },
+    h("span", { class: "hoppill", "aria-hidden": "true" }),
+    parts.map(function (p) { return h("a", { href: p[0], class: p[2] === here ? "on" : "", "aria-current": p[2] === here ? "page" : null, text: p[1], onclick: hopGo }); }));
+}
+function hopGo(e) {
+  var a = e.currentTarget, href = a.getAttribute("href");
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (a.classList.contains("on")) return;
+  if (S.dirty) { if (!window.confirm("You have unsaved changes. Leave this page and lose them?")) return; S.dirty = false; }
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.add(href === "/" ? "leave-all" : "leave");
+  setTimeout(function () { location.href = href; }, calm ? 0 : 190);
+}
+window.addEventListener("pageshow", function (e) { if (e.persisted) document.documentElement.classList.remove("leave", "leave-all"); });
+
 var viewHost = null;
 function shell() {
   var owner = S.user.role === "owner";
   var nav = h("nav", { class: "nav", "aria-label": "Main" });
-  var items = [["#/projects", "Projects"], ["#/films", "Films"], ["#/brands", "Brands"], ["#/crew", "Behind the Lens"], ["#/rental", "Rental"]].concat(owner ? [["/desk", "Desk"]] : []).concat(owner ? [["#/team", "Team"]] : []).concat([["#/activity", "Activity"]]).concat(owner ? [["#/settings", "Settings"]] : []).concat([["#/account", "My account"]]);
+  var items = [["#/projects", "Projects"], ["#/films", "Films"], ["#/brands", "Brands"], ["#/crew", "Behind the Lens"], ["#/rental", "Rental"]].concat(owner ? [["#/team", "Team"]] : []).concat([["#/activity", "Activity"]]).concat(owner ? [["#/settings", "Settings"]] : []).concat([["#/account", "My account"]]);
   items.forEach(function (it) { nav.appendChild(h("a", { href: it[0], "data-r": it[0], text: it[1] })); });
   pubHost = h("div", { class: "pub" });
   viewHost = h("main", { class: "view", id: "view", tabindex: "-1" });
   mount(h("div", { class: "shell" },
-    h("aside", { class: "sidebar" }, brandLine(true), nav,
+    h("aside", { class: "sidebar" }, brandLine(true), hopBar("admin"), nav,
       h("div", { class: "who" }, h("b", { text: S.user.name }), h("small", { text: S.user.role === "owner" ? "Owner" : "Editor" }), h("button", { class: "linkbtn light", type: "button", text: "Sign out", onclick: signOut }))),
     h("div", { class: "content" }, h("header", { class: "topbar" }, h("span", { class: "grow" }), pubHost), viewHost)));
   paintPublish();
