@@ -32,7 +32,7 @@ function viewRental(host) {
 function buildRental(host, seeded) {
   S.dirty = false;
   host.appendChild(h("div", { class: "head" },
-    h("div", {}, h("h1", { text: "Rental" }), h("p", { class: "sub", text: "The gear people can add to a rental list on the website: names, photos, details, what pairs well, and what is booked." })),
+    h("div", {}, h("h1", { text: "Rental gear" }), h("p", { class: "sub", text: "The gear people can add to a rental list on the website: names, photos, details, what pairs well, and what is booked." })),
     h("div", { class: "hbtns" },
       h("button", { class: "btn", type: "button", onclick: function () { openCats(); } }, aic("plus", 16), "Add a category"),
       h("button", { class: "btn primary", type: "button", onclick: function () { openItem("new"); } }, aic("plus", 16), "New item"))));

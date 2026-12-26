@@ -936,7 +936,16 @@ function homeHtml(){
   var c4='<div class="hc'+(drafts.length?' warn2':'')+'"><small>Drafts to finish</small><b>'+drafts.length+'</b><div class="s">'+(drafts.length?'Missing required details':'All drafts are complete')+'</div>'+li(drafts,function(d){return missing(d).length+' left'})+'</div>';
   return '<div class="home">'+c1+c2+c3+c4+'</div>';
 }
+function renderQuick2(){
+  var box=$('#qStart');if(!box)return;
+  var order=['quotation','invoice','receipt','checklist'],rows=S.divisions.map(function(v){
+    var btns=order.filter(function(k){return v.types[k]&&v.types[k].on}).map(function(k){return '<button class="btn sm" data-qn="'+k+'" data-qd="'+v.id+'"><b>+</b> '+esc(v.types[k].label)+'</button>'}).join('');
+    return '<div class="qrow">'+(S.divisions.length>1?'<span class="qdiv">'+esc(v.name+' '+v.sub)+'</span>':'')+'<span class="qbtns">'+btns+'</span></div>'}).join('');
+  box.innerHTML='<div class="qhead"><b>Start a document</b><span>A job usually goes: quotation → invoice → payments → receipt, with a checklist when gear goes out and comes back.</span></div>'+rows;
+}
+$('#qStart').addEventListener('click',function(e){var b=e.target.closest('[data-qn]');if(!b)return;S.ui.div=b.dataset.qd;create(b.dataset.qn)});
 function renderDash(){
+  renderQuick2();
   $('#homeBody').innerHTML=homeHtml();$('#dashBody').innerHTML=isStaff()?'':dashHTML(true);
   var h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
   $('#ovSub').textContent=g+(S.ui.me?', '+S.ui.me:'')+(isStaff()?'. Here is what needs attention.':'. Here is what needs attention, and how the business is doing.');

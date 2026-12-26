@@ -94,7 +94,7 @@ function viewActivity(host) {
 function viewSettings(host) {
   var days = h("input", { type: "number", min: "1", max: "365", value: S.settings.recentDays }), max = h("input", { type: "number", min: "1", max: "12", value: S.settings.recentMax });
   var err = h("p", { class: "err", role: "alert" }), btn = h("button", { class: "btn primary", type: "submit", text: "Save settings" });
-  host.appendChild(h("div", { class: "head" }, h("div", {}, h("h1", { text: "Settings" }), h("p", { class: "sub", text: "Rules for the “Recently delivered” bar on the website." }))));
+  host.appendChild(h("div", { class: "head" }, h("div", {}, h("h1", { text: "Site settings" }), h("p", { class: "sub", text: "How the website behaves. Right now: the rules for the “Recently delivered” bar on the Home and Catalog pages." }))));
   host.appendChild(h("form", { class: "card", onsubmit: function (e) {
     e.preventDefault(); err.textContent = ""; busy(btn, true, "Saving…");
     api("settings.save", { recentDays: Number(days.value), recentMax: Number(max.value) }).then(function (j) {
@@ -103,6 +103,7 @@ function viewSettings(host) {
       S.settings = j.settings; S.publish = j.publish; refreshPublish(); toast("Saved. Publish to apply it to the website.", "ok");
     });
   } },
+    h("h2", { text: "The “Recently delivered” bar" }),
     h("div", { class: "grid2" },
       field("Automatic window (days)", days, "A project counts as recent for this many days after its delivery date."),
       field("Most items on the bar", max, "Never more than this many. The Home page shows the newest 3 or 4 of them.")),

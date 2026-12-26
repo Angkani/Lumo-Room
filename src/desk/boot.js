@@ -4,6 +4,14 @@ function applyBrand(){
   if(t&&im){im.src='/m/'+t+'?w=200';im.hidden=false;im.classList.toggle('mono',!!BRAND.mono&&!BRAND.dark)}
   var f=$('#fav');if(f&&BRAND.fav)f.href='/m/'+BRAND.fav+'?w=200';
 }
+/* /desk#new, /desk#documents, #inventory, #records, #settings, #overview: lets the admin's Home page (and bookmarks) land straight on a screen */
+function deepLink(){
+  var k=(location.hash||'').replace(/^#/,'').toLowerCase();if(!k)return;
+  var map={overview:'dash',documents:'docs',docs:'docs',records:'recs',inventory:'inv',settings:'set'};
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(k==='new'){DETAIL=false;go('docs');openNew();return}
+  if(map[k]){DETAIL=false;go(map[k])}
+}
 function boot(){
   showBoot('Opening the Desk…');
   deskApi('desk.load',{}).then(function(j){
@@ -36,6 +44,7 @@ function boot(){
     NOIDX=null;DOCMAP=null;LOGSTATE=0;
     BOOTED=true;
     renderAll();$('#q').value=S.ui.q||'';
+    deepLink();
     applyBrand();setSt('saved');hideBoot();
     if(!m)syncTouch(true);                                      /* first time: save the standard setup right away */
     if(j.truncated)toast('The Desk holds more than '+S.docs.length+' documents; only the newest part is shown. Export a backup and tidy up.');

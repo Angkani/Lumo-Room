@@ -44,3 +44,15 @@ html.leave-all .shell{opacity:0;transition:opacity .19s ease}
 body.staff #nav [data-v=recs],body.staff #nav [data-v=inv],body.staff #nav [data-v=set],body.staff #tabbar [data-v=recs],body.staff #tabbar [data-v=inv],body.staff #bQuick,body.staff #bBack{display:none!important}
 body.staff #meSel{opacity:.85;cursor:not-allowed}
 @media (max-width:900px){body.staff .tabbar{grid-template-columns:repeat(3,1fr)}}
+
+/* ───── menu groups and the quick start on the Overview ───── */
+.nav .nlbl{padding:14px 12px 5px;font:600 10.5px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:#7C7662}
+body.staff #nlMan{display:none}
+.qstart{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px 18px;margin:0 0 16px;display:grid;gap:10px}
+.qhead{display:flex;flex-direction:column;gap:2px}
+.qhead b{font:600 15px var(--display)}
+.qhead span{font-size:13px;color:var(--mut)}
+.qrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.qdiv{min-width:150px;font:600 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap}
+.qbtns .btn b{color:var(--au);margin-right:2px}

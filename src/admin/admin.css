@@ -628,3 +628,85 @@ html.leave .content{opacity:0;transform:translateY(-8px);transition:opacity .17s
 html.leave-all .shell{opacity:0;transition:opacity .19s ease}
 @media(max-width:860px){.hop{order:2;width:100%;max-width:330px}}
 @media (prefers-reduced-motion:reduce){.hoppill{transition:none}.content{animation:none}html.leave .content,html.leave-all .shell{transition:none}}
+
+/* ───── one look for admin and Desk: the same two fonts (kept on this server) ───── */
+@font-face{font-family:"Outfit";font-style:normal;font-weight:100 900;font-display:swap;src:url(__FONT_OUTFIT__) format("woff2")}
+@font-face{font-family:"Albert Sans";font-style:normal;font-weight:100 900;font-display:swap;src:url(__FONT_ALBERT__) format("woff2")}
+:root{--display:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--body:"Albert Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{font-family:var(--body)}
+h1,h2,h3,.btn,.nav a,.navlbl,.chip,.tab,.sg,.crumb,.pubstat,.hop a,.who b,.acctlink,.linkbtn,.hnum,.hstat b,.hsub,.hhead,.hmore{font-family:var(--display)}
+input,select,textarea,button{font-family:inherit}
+
+/* ───── the side menu is grouped by what you do ───── */
+.navlbl{padding:16px 12px 6px;font-weight:600;font-size:10.5px;line-height:1;letter-spacing:.14em;text-transform:uppercase;color:#7C7662}
+.brandlink{display:block;text-decoration:none;color:inherit;border-radius:10px}
+.brandlink:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.whoacts{display:flex;align-items:center;gap:16px;margin-top:6px}
+.acctlink{font-size:13px;color:#CFC9B8;text-decoration:none}
+.acctlink:hover{color:#fff}
+.acctlink.on{color:#E2C67F}
+.who .linkbtn{font-size:13px}
+
+/* where you are, in the top bar */
+.crumb{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--mut);min-width:0}
+.crumb b{color:var(--ink);font-weight:600}
+.crumb .cr0::after{content:"/";margin-left:8px;opacity:.45}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.gold:hover{background:var(--gold-d);border-color:var(--gold-d)}
+
+/* ───── Home ───── */
+.homegrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:20px;align-items:start}
+.hcol{display:grid;gap:20px;min-width:0;align-content:start}
+.hcard{padding:20px 22px}
+.page.enter>.homegrid{animation:none}
+.page.enter .hcard{animation:rise .6s var(--ease) backwards;animation-delay:calc(var(--i,0) * 70ms)}
+.hhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.hhead h2{margin:0}
+.hsub{font-size:12.5px;color:var(--mut)}
+.hmain{display:flex;flex-direction:column;min-width:0;flex:1}
+.hmain b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hmain small{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow{display:flex;align-items:center;gap:14px;padding:11px 10px;margin:0 -10px;border-radius:10px;text-decoration:none;color:inherit;transition:background-color .2s var(--ease)}
+.hrow:hover{background:#FAF8F2}
+.hrow .aic{color:var(--mut);flex:none;transition:transform .25s var(--ease)}
+.hrow:hover .aic{transform:translateX(3px);color:var(--ink)}
+.hnum{flex:none;min-width:30px;height:30px;border-radius:15px;display:grid;place-items:center;padding:0 8px;background:var(--gold-bg);color:var(--gold-d);font-weight:700;font-size:13px}
+.hclear{margin:0;color:var(--ok);font-weight:500}
+.hnote{margin:0 0 12px;color:var(--mut);font-size:14px}
+.hmore{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:13px;color:var(--gold-d);text-decoration:none;font-weight:600}
+.hmore:hover{color:var(--ink)}
+.hact{padding:8px 0;border-top:1px solid var(--line)}
+.hact:first-of-type{border-top:0}
+/* the website: live or waiting */
+.hpubcard{border-left:3px solid var(--ok)}
+.hpubcard:has(.hlive.pending){border-left-color:var(--gold)}
+.hlive{display:flex;gap:14px;align-items:flex-start}
+.hlive .hmain b{white-space:normal;font-size:16px}
+.hlive .hmain small{white-space:normal;margin-top:2px}
+.hlinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.hflow{margin:12px 0 0;font-size:13px;color:var(--mut)}
+/* set-up steps */
+.hbar{height:6px;border-radius:3px;background:var(--line);margin:2px 0 12px;overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--gold);border-radius:3px;transition:width .6s var(--ease)}
+.hbar .p0{width:0}.hbar .p1{width:20%}.hbar .p2{width:40%}.hbar .p3{width:60%}.hbar .p4{width:80%}.hbar .p5{width:100%}
+.hstep{display:flex;gap:12px;align-items:flex-start;padding:8px 0;text-decoration:none;color:inherit}
+a.hstep:hover b{color:var(--gold-d)}
+.hdot{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #CFC8B2;display:grid;place-items:center;margin-top:1px;color:#fff}
+.hstep.done .hdot{background:var(--ok);border-color:var(--ok)}
+.hstep.done b{color:var(--mut);font-weight:500;text-decoration:line-through;text-decoration-color:#C9C3AE}
+.hstep .hmain small{white-space:normal}
+/* quick starts and the numbers */
+.hqa{display:flex;flex-wrap:wrap;gap:10px}
+.hqa .btn{text-decoration:none}
+.hstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.hstat{display:grid;gap:1px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;transition:border-color .2s var(--ease),transform .25s var(--ease),box-shadow .25s var(--ease)}
+.hstat:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 6px 16px rgba(23,21,15,.08)}
+.hstat b{font-weight:600;font-size:26px;line-height:1.15}
+.hstat span{font-size:13px;font-weight:600}
+.hstat small{font-size:12px}
+a.btn{text-decoration:none}
+@media(max-width:1100px){.homegrid{grid-template-columns:1fr}}
+@media(max-width:860px){.navlbl{display:none}.crumb .cr0{display:none}.crumb .cr0::after{display:none}.whoacts{gap:12px}}
+@media (prefers-reduced-motion:reduce){.hbar i,.hstat,.hrow .aic{transition:none}.page.enter .hcard{animation:none}}
+.hbadge{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ok-bg);color:var(--ok);margin-top:1px}
+.hlive.pending .hbadge{background:var(--gold-bg);color:var(--gold-d)}
