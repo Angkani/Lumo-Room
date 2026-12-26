@@ -230,7 +230,10 @@ const adminFiles = {};
 if (existsSync(join(adminDir, "index.html"))) {
   const jsList = readdirSync(adminDir).filter((f) => /^\d\d-.+\.js$/.test(f)).sort();
   const adminJs = (await transform('"use strict";(function(){\n' + jsList.map((f) => read(join(adminDir, f))).join("\n;\n") + "\n})();", { minify: true, target: "es2018", legalComments: "none", charset: "utf8", loader: "js" })).code;
-  const adminCss = (await transform(read(join(adminDir, "admin.css")), { loader: "css", minify: true, legalComments: "none", target: ["chrome90", "firefox90", "safari14", "edge90"] })).code;
+  // the two Lumo fonts, kept on this server (the same files the Desk uses), at hashed addresses so the browser keeps them
+  const putFont = (file) => { const buf = readFileSync(join(SRC, "desk", "fonts", file)); const name = `assets/font-${file.replace(/\.woff2$/, "")}.${hash(buf)}.woff2`; mkdirSync(join(DIST, "assets"), { recursive: true }); writeFileSync(join(DIST, name), buf); return "/" + name; };
+  const fOutfit = putFont("outfit.woff2"), fAlbert = putFont("albert-sans.woff2");
+  const adminCss = (await transform(read(join(adminDir, "admin.css")).replaceAll("__FONT_OUTFIT__", fOutfit).replaceAll("__FONT_ALBERT__", fAlbert), { loader: "css", minify: true, legalComments: "none", target: ["chrome90", "firefox90", "safari14", "edge90"] })).code;
   const aj = `admin/assets/admin.${hash(adminJs)}.js`, ac = `admin/assets/admin.${hash(adminCss)}.css`;
   let page = read(join(adminDir, "index.html"))
     .replace(/<!-- build:css -->[\s\S]*?<!-- \/build:css -->/, `<link rel="stylesheet" href="/${ac}">`)

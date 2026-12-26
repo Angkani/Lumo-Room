@@ -23,7 +23,7 @@ src/
   styles/         01-tweaks.css = EASY TWEAKS (sizes, weights, colours, camera feel); the rest is design
   engine/         the code that runs the public site (13 small files)
   desk/           the Desk: receipts, quotations, invoices, payments, inventory (pieces: app.js, store.js = saving, boot.js, print.js, *.css)
-  admin/          the admin page (sign-in, projects, films, brands, Behind the Lens, rental, team, activity) + pv.* (the sandboxed gallery/logo preview frame, served at /pv)
+  admin/          the admin page (sign-in, Home, projects, films, brands, Behind the Lens, rental gear, team, activity, site settings) + pv.* (the sandboxed gallery/logo preview frame, served at /pv)
   scripts/boot.js theme + fonts start-up
   index.html      the public page template
 static/           copied as-is: icons/, 404.html, favicon, fonts
@@ -34,7 +34,7 @@ api/
   m.js            the PICTURE handler (/m/<code> -> the real picture from Drive; cuts out a crop with `sharp` when the code carries one)
   inquiry.js      the INQUIRY handler (Inquire form -> your Google Form)
   _desk/          the built Desk (made by `npm run build` from src/desk/; not public, served only by desk.js)
-  _lib/           shared code (passwords, 2-step, sessions, validation, database, catalog rules)
+  _lib/           shared code (passwords, 2-step, sessions, validation, database, catalog rules; home-ops.js = the Home page's one read, desk-access.js = who may use the Desk)
 build.mjs         builds dist/: minify, scramble Drive IDs, read projects from Atlas, build /admin, leak check
 dev-server.mjs    `npm run dev`: runs the site + handlers on your computer
 vercel.json       headers (strict policy for /admin, a separate small one for /pv), caching, routes, the daily check

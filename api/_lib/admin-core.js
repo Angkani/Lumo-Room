@@ -16,6 +16,7 @@ import * as K from "./crew-ops.js";
 import * as R from "./rental-ops.js";
 import * as H from "./shot-ops.js";
 import * as D from "./desk-ops.js";
+import * as HM from "./home-ops.js";
 import { deskAccess } from "./desk-access.js";
 
 // who may call what:  none = anyone | any = any session | change/mfa/enroll = that exact step | ok = fully signed in | owner = fully signed in + owner
@@ -33,6 +34,7 @@ const OPS = {
   "mfa.verify": ["mfa", A.opMfaVerify],
   "mfa.enroll.start": ["enroll", A.opEnrollStart],
   "mfa.enroll.confirm": ["enroll", A.opEnrollConfirm],
+  "home.get": ["ok", HM.opHomeGet],
   "projects.list": ["ok", P.opProjectsList],
   "projects.get": ["ok", P.opProjectsGet],
   "projects.save": ["ok", P.opProjectsSave],

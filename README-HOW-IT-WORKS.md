@@ -14,6 +14,7 @@ site is put together. You do not need to know how to code.
 * In the admin you **add a project** (title, category, date, client, photos from Google Drive, ...), then press **Publish**.
 * About **one minute** after Publish, the public site shows it.
 * Photos always stay in **Google Drive**. The admin only remembers *which* photos, not the files.
+* After you sign in you land on **Home** (section 9f): whether the website is up to date, what needs your attention, and the next things to do.
 
 ```
  You (admin)  ──save──►  Database (Atlas)  ──Publish──►  Website rebuilds  ──►  Visitors see it
@@ -34,7 +35,7 @@ site is put together. You do not need to know how to code.
 | Read the Activity log | ✅ | ✅ |
 | **Delete** a project forever | ❌ | ✅ |
 | Add / remove people, reset passwords and 2-step | ❌ | ✅ |
-| Change the "Recent" rules (Settings) | ❌ | ✅ |
+| Change the "Recent" rules (Site settings) | ❌ | ✅ |
 | Open the **Desk**: make and edit documents, record payments, print | ✅ (limited, switchable per person) | ✅ |
 | Desk: delete documents, settings, inventory, income charts, records, activity log, backup / restore | ❌ | ✅ |
 | Switch the Desk on or off for one person (Team page, **Desk: on/off**) | ❌ | ✅ |
@@ -227,7 +228,7 @@ The bar and the Home page's "Recently delivered" cards show **recent projects**.
 3. Never more than **6** items.
 4. **Never** = never on the bar. **Drafts and Archived** are never on the bar.
 
-(60 days and 6 items are the defaults. An **owner** can change them in **Settings**.)
+(60 days and 6 items are the defaults. An **owner** can change them in **Site settings**.)
 
 | You want | Set "Recently delivered bar" to |
 |---|---|
@@ -333,7 +334,9 @@ All of this follows the same rule as projects: **Save**, then **Publish**.
 
 ---
 
-## 9c. Behind the Lens and Rental (two more pages in the menu)
+## 9c. Behind the Lens and Rental gear (two more pages in the menu)
+
+(In the menu the second one is called **Rental gear**, to tell it apart from the Desk's rentals; the public page is still **Rental**.)
 
 Both pages work the same way as the rest: **Save** (or **Save & publish to site**), and **Publish** when you are ready. Nothing is uploaded here.
 **Every picture and icon is only a link**, so the database stays tiny. A link can be:
@@ -429,8 +432,8 @@ Editors without the Desk see only **Website · Admin**. These links exist only i
 the website's gold and dark colours and its fonts (Outfit for headings and buttons, Albert Sans for text). The **printed paper** (quotation, invoice,
 receipt, checklist) keeps its own design and its Montserrat font on purpose. Fonts are served by the Desk itself, nothing is loaded from other websites.
 
-**Your rental inventory is the website's gear.** In the **Rentals** workspace, *Inventory → Items* shows the gear you manage on the **Rental** page (name, photo,
-short line, what is included). Those four things are edited on the Rental page only (reload the Desk to see changes). In the Desk you add what only the
+**Your rental inventory is the website's gear.** In the **Rentals** workspace, *Inventory → Items* shows the gear you manage on the admin's **Rental gear** page (name, photo,
+short line, what is included). Those four things are edited on the Rental gear page only (reload the Desk to see changes). In the Desk you add what only the
 back office knows: **the rate you actually bill**, **units in stock** (stock is checked on invoices and receipts), and **available / not available**.
 Add-ons and packages belong to the Desk. If an item's only photo is a web link (not Google Drive), the Desk shows a small placeholder instead, because it only shows
 this site's own picture addresses. In *Settings* you can switch another workspace to use the website's gear instead (only one workspace can).
@@ -461,10 +464,48 @@ Rough size: a document is about 1–3 KB, so 1,000 documents are only a few MB o
 **Printing.** *Print* and *Download PDF* open a print window (`/desk/print`) with A4 or quarter-page A6 and fronts / backs; *Open report page* opens `/desk/report`.
 Both are pages of the Desk, so they have the same protection. If your browser blocks pop-ups, allow them for the site.
 
+## 9f. How the admin is laid out (Home, the grouped menu, one look)
+
+This section only says **where things are**. Nothing was removed: every page, button and setting from the earlier sections is still there.
+
+**Home is the landing page.** Signing in opens **Home** (the logo in the menu also goes there). It answers four questions, top to bottom:
+
+* **Your website**: is the live site up to date? If there are saved edits that are not published yet it says so, with the **Publish changes** button and **View website**
+  right there (the same button as the top bar). Once everything is live it says "Everything is live" and when it was last published, and by whom.
+* **Needs your attention**: draft projects and films that are not on the website yet, and published projects that have no photos. Each row opens the right page.
+* **Recently updated**: the last projects touched, with their status.
+* **Latest activity**: the last few things the team did (names only, never e-mail addresses).
+
+Beside it: **Getting started** (five steps: connect Google Drive, connect publishing, first project, rental gear, first publish; it disappears once all are done),
+**Start something** (New project, New film, Add rental gear, and **New quotation**, which opens the Desk with the New document box already open),
+**At a glance** (numbers that are shortcuts to their pages; owners also see Team) and the **Desk** card.
+
+**The menu follows the work.** Home, then **Website** (Projects, Films, Brands, Behind the Lens, Rental gear: everything visitors see), then **Business**
+(the Desk; only for people who have it), then **Studio** (Team, Activity, Site settings: how the team and the site are run; Team and Site settings are owners only).
+**My account** (password, 2-step code, remembered devices) sits at the bottom of the menu next to Sign out. Two pages were renamed to say what they hold:
+**Settings → Site settings** (it holds the "Recently delivered" rules) and **Rental → Rental gear** (so it is not mixed up with the Desk's rentals).
+
+**The top bar says where you are** ("Website / Projects"), and on a project or film page the name of the thing you are editing. The Publish button and the
+"Unpublished changes" note stay on the right of every page.
+
+**One look.** The admin and the Desk now use the same two fonts (Outfit for headings, buttons and the menu; Albert Sans for text), served by the site itself
+(nothing from other websites), and both menus have the same shape: the **Website · Admin · Desk** switch, then labelled groups. The Desk's menu groups are
+**Work** (Overview, Documents) and **Manage** (Records, Inventory, Settings; owners only). The Desk Overview begins with **Start a document**: one button per
+document type for each division, and a one-line reminder of how a job goes (quotation → invoice → payments → receipt, plus a checklist when gear goes out).
+
+**Links straight into the Desk.** `/desk#new` opens the Desk with the New document box open; `/desk#documents`, `#overview`, `#records`, `#inventory` and `#settings`
+open that page (an editor asking for an owner-only page lands on Documents). The `#` part is tidied away once the Desk has opened.
+
+**Old addresses still work** (`/admin#/projects`, `/admin#/settings` and so on), so bookmarks and links already shared keep working.
+
+**Under the hood.** Home reads the database with one call, `home.get` (`api/_lib/home-ops.js`): a few counts and short lists, for any signed-in person. It sends
+no e-mail addresses, no IP addresses and no Drive IDs. The admin's strict page policy only gained `font-src 'self'` (so the two font files can load);
+there is still no inline script or style and nothing from other websites. This pass changed how things are arranged, not what the system can do.
+
 ## 10. What is NOT in the admin yet
 
 * **Site text, colours, sizes, the hero, the top-bar words:** still in `src/content/site.js` and `src/styles/01-tweaks.css` (see section 12).
-* The **Behind the Lens** and **Rental** pages are in the admin now (section 9c). `team.js` and `gear.js` are only the **starting copy** and the fallback for a site with no database.
+* The **Behind the Lens** and **Rental gear** pages are in the admin now (section 9c). `team.js` and `gear.js` are only the **starting copy** and the fallback for a site with no database.
 
 ---
 

@@ -293,18 +293,19 @@ Open the live site in a normal window and a private window. Tick each one.
 9e. ☐ **Brands (v2.1):** add a brand and paste a web **Copy image address** link as its logo: a preview appears. Save.
 9f. ☐ **Behind the Lens and Rental (v2.3):** the **first build after this update** copies `src/content/team.js` and `gear.js` into the database
     (build log: `crew page: 3 (from the database)`, `rental items: 48 (from the database)`). Press **Publish** once, wait a minute, open
-    **Behind the Lens** and **Rental** in the admin: your crew cards and gear are there. After that the admin is the truth; the two files are no longer read.
+    **Behind the Lens** and **Rental gear** in the admin: your crew cards and gear are there. After that the admin is the truth; the two files are no longer read.
     Change a crew name or a rental rate, **Save & publish**, and check the live site.
 9g. ☐ **Top film (v2.3):** Films > *Big film at the top of the Films page* > **I choose** > pick a film. Publish. That film is the big one on the live Films page.
 9h. ☐ *(only if you did section 10)* Projects > a project on Google Sites > **Take a snapshot**: a picture of the gallery shows after 20 to 40 seconds.
 9i. ☐ **Round 5 (v2.4):** after the redeploy, open the admin: the arrows are drawn icons, the gold marker in the side menu glides when you change page, and
     pressing **Edit** on a crew card makes it open smoothly. **Behind the Lens** > a card > **Add software**: paste a Drive link, an image address or an
-    `<img src="…">` embed code into **Logo**, or switch on **No icon**. **Rental** > **Add a category**: type a name and press **Add category**, then pick it as a chip in **New item**.
+    `<img src="…">` embed code into **Logo**, or switch on **No icon**. **Rental gear** > **Add a category**: type a name and press **Add category**, then pick it as a chip in **New item**.
     On the live Home page the Featured films strip no longer shows a word on the cursor.
 9j. ☐ **Remember this device (v2.5):** sign in on your own computer with **Remember this device for 30 days** ticked (password and code once). Close the browser,
     open `/admin` again: you are in without typing anything. **My account** lists the device. Try **Team > Add a teammate**: it asks for a fresh authenticator
     code, then continues. No new Vercel settings are needed; the database gets one tiny `devices` collection that tidies itself.
 9k. ☐ **The Desk (v2.6, team access v2.7):** as an owner, the **Website · Admin · Desk** switch at the top of the admin menu opens `/desk` (the dark sidebar, "Saved" under the menu). *Inventory → Items* lists your Rental page gear. Signed out, or in a private window, `/desk` says **Not found**. On the **Team** page every editor has **Desk: on** by default (a limited Desk: documents and payments only); click it to switch the Desk off for that person. The "Working as" list in the Desk fills itself with your team accounts. (An owner must open the Desk once before editors can use it.)
+9l. ☐ **Home and the menu (v2.8):** signing in lands on **Home** (a "Your website" card, "Needs your attention", "Getting started" while setup is unfinished). The menu has the groups **Website**, **Business** (Desk) and **Studio**, and **My account** sits at the bottom next to Sign out. On Home, **New quotation** opens the Desk with the New document box already open. The old **Settings** page is now **Site settings**, and **Rental** is **Rental gear**.
 10. ☐ **Check the public site still hides things:** press F12 on the home page, Ctrl+Shift+F, search for
     `mongodb`, `ADMIN_SECRET`, a Drive ID: **no results**.
 11. ☐ Delete `SETUP_TOKEN` from Vercel and redeploy (section 6.6).
