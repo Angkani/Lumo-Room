@@ -8,12 +8,13 @@ import {
 import { peek, bump, clear, keyOf, audit } from "./guard.js";
 import { Fail, Bad, email as vEmail, clean, checkPassword } from "./validate.js";
 import { settingsOf } from "./catalog.js";
+import { deskOn } from "./desk-access.js";
 
 const WINDOW = 15 * 60 * 1000;
 const LIMIT_EMAIL = 5, LIMIT_IP = 20, LIMIT_MFA = 5, LIMIT_MFA_USER = 10;
 
 export const meView = (u) => ({
-  id: u._id, email: u.email, name: u.name, role: u.role,
+  id: u._id, email: u.email, name: u.name, role: u.role, desk: deskOn(u),
   mfa: !!(u.totp && u.totp.enabled), recoveryLeft: Array.isArray(u.recovery) ? u.recovery.length : 0,
 });
 

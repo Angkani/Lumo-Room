@@ -1,12 +1,14 @@
 // DESK PAGE HANDLER (addresses on the site: /desk and /desk/<file>).
-// The Desk (receipts, quotations, payments) is only ever sent to a signed-in OWNER. For everybody else (visitors, search engines, editors, signed-out
-// owners) every address under /desk answers exactly like a page that does not exist, so there is nothing to find. The code lives in api/_desk/
+// The Desk (receipts, quotations, payments) is only ever sent to a fully signed-in OWNER, or an editor whose "Desk access" switch is on (their Desk is limited,
+// see desk-ops.js). For everybody else (visitors, search engines, switched-off editors, half-signed-in people) every address under /desk answers exactly
+// like a page that does not exist, so there is nothing to find. The code lives in api/_desk/
 // (built from src/desk/ by build.mjs) and is NOT in the public site folder. The Desk's data goes through the normal admin door (/api/admin).
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { getDb, dbConfigured } from "./_lib/db.js";
 import { loadSession, nextStep } from "./_lib/session.js";
 import { deviceLogin } from "./_lib/auth-ops.js";
+import { deskAccess } from "./_lib/desk-access.js";
 import { clientIp, send } from "./_lib/http.js";
 
 const DIR = new URL("./_desk/", import.meta.url);
@@ -76,7 +78,7 @@ export default async function handler(req, res) {
     let found = await loadSession(db, req);
     // a remembered device may have lost its 2-hour sign-in: let it come back quietly here too, so a bookmarked /desk still opens
     if (!found) { const d = await deviceLogin(ctx); if (d) found = { user: d.user, sess: d.sess }; }
-    if (!found || found.user.role !== "owner" || nextStep(found.user, found.sess) !== "ok") return nope(res);
+    if (!found || !deskAccess(found.user) || nextStep(found.user, found.sess) !== "ok") return nope(res);
 
     const a = load().get(name);
     if (!a) return nope(res);

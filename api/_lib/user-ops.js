@@ -2,11 +2,12 @@
 import { hashPassword, randomHex, tempPassword } from "./crypto.js";
 import { destroyUserSessions } from "./session.js";
 import { audit } from "./guard.js";
+import { deskOn } from "./desk-access.js";
 import { Fail, Bad, email as vEmail, clean, oneOf, recordId } from "./validate.js";
 
 const ROLES = ["owner", "editor"];
 const view = (u) => ({
-  id: u._id, email: u.email, name: u.name, role: u.role, mfa: !!(u.totp && u.totp.enabled), mustChange: !!u.mustChange,
+  id: u._id, email: u.email, name: u.name, role: u.role, mfa: !!(u.totp && u.totp.enabled), mustChange: !!u.mustChange, desk: deskOn(u),
   disabled: !!u.disabled, lastLoginAt: u.lastLoginAt ? new Date(u.lastLoginAt).toISOString() : "", createdAt: u.createdAt ? new Date(u.createdAt).toISOString() : "",
 });
 
@@ -48,6 +49,17 @@ export async function opUsersSetRole(ctx, b) {
   await destroyUserSessions(ctx.db, u._id, u._id === ctx.user._id ? ctx.sess._id : null); // permissions changed: sign them in again
   await audit(ctx.db, ctx, "user.role", u.email, { role });
   return { user: view({ ...u, role }) };
+}
+
+// the Desk switch: owners always have the Desk; an editor has it unless an owner switches it off. Takes effect on their very next request (no sign-out needed).
+export async function opUsersSetDesk(ctx, b) {
+  const u = await target(ctx, b);
+  if (typeof b.on !== "boolean") throw new Bad("Say whether Desk access is on or off.", "on");
+  if (u.role === "owner") throw new Fail(409, "owner", "Owners always have the Desk.");
+  if ((u.desk !== false) === b.on) return { user: view(u) };
+  await ctx.db.collection("users").updateOne({ _id: u._id }, { $set: { desk: b.on } });
+  await audit(ctx.db, ctx, b.on ? "user.desk.on" : "user.desk.off", u.email);
+  return { user: view({ ...u, desk: b.on }) };
 }
 
 export async function opUsersSetDisabled(ctx, b) {

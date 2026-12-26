@@ -16,8 +16,10 @@ import * as K from "./crew-ops.js";
 import * as R from "./rental-ops.js";
 import * as H from "./shot-ops.js";
 import * as D from "./desk-ops.js";
+import { deskAccess } from "./desk-access.js";
 
 // who may call what:  none = anyone | any = any session | change/mfa/enroll = that exact step | ok = fully signed in | owner = fully signed in + owner
+//                     desk = fully signed in + Desk access (an owner, or an editor whose Desk switch is on)
 const OPS = {
   "session": ["none", A.opSession],
   "setup.create": ["none", A.opSetupCreate],
@@ -63,20 +65,21 @@ const OPS = {
   "users.list": ["owner", U.opUsersList],
   "users.create": ["owner", U.opUsersCreate],
   "users.setRole": ["owner", U.opUsersSetRole],
+  "users.setDesk": ["owner", U.opUsersSetDesk],
   "users.setDisabled": ["owner", U.opUsersSetDisabled],
   "users.resetPassword": ["owner", U.opUsersResetPassword],
   "users.resetMfa": ["owner", U.opUsersResetMfa],
   "users.delete": ["owner", U.opUsersDelete],
-  // the Desk (receipts and quotations): owner only
-  "desk.load": ["owner", D.opDeskLoad],
-  "desk.save": ["owner", D.opDeskSave],
+  // the Desk (receipts and quotations): owners fully; editors with Desk access in a limited way (the limits are enforced inside desk-ops.js)
+  "desk.load": ["desk", D.opDeskLoad],
+  "desk.save": ["desk", D.opDeskSave],
   "desk.logs": ["owner", D.opDeskLogs],
   "desk.img": ["owner", D.opDeskImg],
   "desk.reset": ["owner", D.opDeskReset],
 };
 
 // what a quietly signed-in (remembered) device may only do after typing a fresh authenticator code: managing other people's access
-const NEEDS_FRESH_CODE = new Set(["users.create", "users.setRole", "users.setDisabled", "users.resetPassword", "users.resetMfa", "users.delete", "desk.reset"]);
+const NEEDS_FRESH_CODE = new Set(["users.create", "users.setRole", "users.setDesk", "users.setDisabled", "users.resetPassword", "users.resetMfa", "users.delete", "desk.reset"]);
 
 function sameOrigin(req) {
   const site = String(req.headers["sec-fetch-site"] || "");
@@ -118,11 +121,15 @@ export async function handleAdmin(req, res) {
       // every request that uses a session must carry its secret CSRF token (a website that tricks your browser cannot know it)
       if (typeof req.headers["x-csrf-token"] !== "string" || !safeEqual(req.headers["x-csrf-token"], ctx.sess.csrf)) return json(res, 403, { ok: false, error: "csrf", message: "Session check failed. Reload the page." });
       const step = nextStep(ctx.user, ctx.sess);
-      const allowed = need === "any" || (need === "pw" ? step === "change" || step === "ok" : need === "ok" || need === "owner" ? step === "ok" : step === need);
+      const allowed = need === "any" || (need === "pw" ? step === "change" || step === "ok" : need === "ok" || need === "owner" || need === "desk" ? step === "ok" : step === need);
       if (!allowed) return json(res, 403, { ok: false, error: "step", message: "Finish signing in first.", state: step });
       if (need === "owner" && ctx.user.role !== "owner") {
         await audit(ctx.db, ctx, "denied", body.op);
         return json(res, 403, { ok: false, error: "role", message: "Only owners can do that." });
+      }
+      if (need === "desk" && !deskAccess(ctx.user)) {
+        await audit(ctx.db, ctx, "denied", body.op);
+        return json(res, 403, { ok: false, error: "role", message: "You do not have access to the Desk. Ask an owner." });
       }
     }
 

@@ -1,5 +1,10 @@
-// The Desk (receipts, quotations, payments, back office). Owner only. The Desk page talks to the same single door as the admin (POST /api/admin),
-// so it gets the same checks: same-site, signed in, CSRF token, owner role.
+// The Desk (receipts, quotations, payments, back office). Owners have all of it; editors whose "Desk access" switch is on (the default) get a limited version.
+// The Desk page talks to the same single door as the admin (POST /api/admin), so it gets the same checks: same-site, signed in, CSRF token, then the role.
+//
+// What "limited" means (enforced HERE on the server, the page only hides the buttons):
+//   an editor CAN   open the Desk, make and edit documents, add the website's gear to them, record payments, print.
+//   an editor can NOT  delete documents, change the settings / inventory / numbering, read the activity log, send pictures, back up, restore or wipe.
+//   Everything an editor does is stamped with their own account name in the activity log, whatever the browser says.
 //
 // How little it asks of the database (free tier friendly):
 //   • opening the Desk = 1 read of the settings, 1 read of the documents, 1 read of the gear list (all in one request, in parallel). No polling, ever.
@@ -14,6 +19,7 @@ import { MAX_GEAR } from "./validate-site.js";
 import { gearSorted } from "./site-data.js";
 import { tokenFor } from "./project-ops.js";
 import { cleanDoc, cleanMeta, cleanLog, MAX_DOCS, MAX_DOCS_PER_SAVE, MAX_LOGS_PER_SAVE, LOG_KEEP_DAYS } from "./desk-validate.js";
+import { deskAccess } from "./desk-access.js";
 import { readFileSync } from "node:fs";
 
 const META = "meta";
@@ -38,12 +44,16 @@ const docView = (d) => { const { _id, ...rest } = d; return { id: _id, ...rest }
 
 export async function opDeskLoad(ctx) {
   const { db } = ctx;
-  const [meta, docs, gear] = await Promise.all([
+  const role = deskAccess(ctx.user);
+  const [meta, docs, gear, people] = await Promise.all([
     db.collection("desk").findOne({ _id: META }),
     db.collection("deskdocs").find({}).limit(MAX_DOCS + 1).toArray(),
     db.collection("gear").find({}).limit(MAX_GEAR + 50).toArray(),
+    // the team accounts that can use the Desk: the "Working as" list fills itself from these (names only, a tiny read)
+    db.collection("users").find({ disabled: { $ne: true } }, { projection: { name: 1, role: 1, desk: 1, disabled: 1 } }).limit(200).toArray(),
   ]);
-  await audit(db, ctx, "desk.open", "", { docs: docs.length });
+  await audit(db, ctx, "desk.open", "", { docs: docs.length, as: role });
+  const team = [...new Set(people.filter((p) => deskAccess(p)).map((p) => String(p.name || "").trim().slice(0, 80)).filter(Boolean))].sort((a, b) => a.localeCompare(b)).slice(0, 60);
   const b = brand();
   return {
     meta: meta ? (({ _id, updatedAt, ...m }) => m)(meta) : null,
@@ -52,6 +62,9 @@ export async function opDeskLoad(ctx) {
     gear: gearSorted(gear).map(gearView),
     brand: { logo: b.logo || "", dark: b.dark || "", mono: !!b.mono, fav: b.fav || "" },
     user: ctx.user.name,
+    role, // "owner" or "staff"
+    me: ctx.user.name,
+    team,
     now: Date.now(),
   };
 }
@@ -67,7 +80,13 @@ async function writeOne(col, key, base, fields) {
 
 export async function opDeskSave(ctx, b) {
   const { db } = ctx;
-  const out = { docs: {}, conflicts: { docs: {}, meta: null }, deleted: [] };
+  const staff = deskAccess(ctx.user) === "staff";
+  // editors may add and edit documents, nothing else: no settings / inventory / numbering, no deleting
+  if (staff && (b.meta || (Array.isArray(b.del) && b.del.length))) {
+    await audit(db, ctx, "denied", "desk.save", { why: b.meta ? "settings" : "delete" });
+    throw new Fail(403, "role", "Only an owner can change the settings or delete documents.");
+  }
+  const out = { docs: {}, conflicts: { docs: {}, meta: null }, deleted: [], renumbered: {} };
   const docsIn = b.docs == null ? [] : b.docs;
   if (!Array.isArray(docsIn) || docsIn.length > MAX_DOCS_PER_SAVE) throw new Bad(`Too many documents in one save (max ${MAX_DOCS_PER_SAVE}).`);
   const delIn = b.del == null ? [] : b.del;
@@ -82,10 +101,33 @@ export async function opDeskSave(ctx, b) {
     return { ...c, base: num(x.rev) };
   });
   const meta = b.meta ? { base: num(b.meta.rev), data: cleanMeta(b.meta.data) } : null;
-  const logs = logsIn.map(cleanLog);
+  const logs = logsIn.map((l) => { const c = cleanLog(l); return staff ? { ...c, by: String(ctx.user.name || "").slice(0, 80) } : c; });
 
   const dcol = db.collection("deskdocs");
   if (cleanDocs.some((x) => x.base === 0) && (await dcol.countDocuments({})) >= MAX_DOCS) throw new Fail(400, "limit", `The Desk holds up to ${MAX_DOCS} documents. Export a backup and remove old ones first.`);
+
+  // two people can start "the next number" at the same moment (an editor cannot reserve numbers in the settings). A NEW document whose number is
+  // already taken gets the next free one, and the page is told which number it got. One quick look-up, only when a new document arrives.
+  const fresh = cleanDocs.filter((x) => x.base === 0 && /^\d{1,12}$/.test(x.doc.no));
+  if (fresh.length) {
+    const sameNo = await dcol.find({ $or: fresh.map((x) => ({ div: x.doc.div, type: x.doc.type, prefix: x.doc.prefix, no: x.doc.no })) }, { projection: { div: 1, type: 1, prefix: 1, no: 1 } }).limit(100).toArray();
+    const keyOf = (d) => `${d.div}|${d.type}|${d.prefix}`;
+    const taken = new Set(sameNo.map((d) => `${keyOf(d)}|${d.no}`));
+    const top = new Map(); // highest number seen so far per division+type+prefix
+    for (const x of fresh) {
+      if (!taken.has(`${keyOf(x.doc)}|${x.doc.no}`) || sameNo.some((d) => d._id === x.id)) continue; // free (or this very document, sent again after a lost reply)
+      const k = keyOf(x.doc);
+      if (!top.has(k)) {
+        const all = await dcol.find({ div: x.doc.div, type: x.doc.type, prefix: x.doc.prefix }, { projection: { no: 1 } }).limit(MAX_DOCS + 1).toArray();
+        top.set(k, all.reduce((m, r) => (/^\d{1,12}$/.test(r.no) ? Math.max(m, parseInt(r.no, 10)) : m), 0));
+      }
+      const n = top.get(k) + 1;
+      if (String(n).length > 12) continue;
+      top.set(k, n);
+      x.doc.no = String(n).padStart(x.doc.no.length, "0").slice(-12);
+      out.renumbered[x.id] = x.doc.no;
+    }
+  }
 
   if (meta) {
     const r = await writeOne(db.collection("desk"), META, meta.base, { ...meta.data, updatedAt: new Date() });

@@ -50,6 +50,7 @@ export async function ensureIndexes(db) {
     ["devices", { expireAt: 1 }, { expireAfterSeconds: 0 }],
     ["attempts", { exp: 1 }, { expireAfterSeconds: 0 }],
     ["audit", { at: 1 }, { expireAfterSeconds: 400 * 86400 }],
+    ["deskdocs", { div: 1, type: 1, prefix: 1, no: 1 }, {}],
     ["desklogs", { exp: 1 }, { expireAfterSeconds: 0 }],
     ["desklogs", { t: -1 }, {}],
   ];
