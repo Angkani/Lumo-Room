@@ -35,7 +35,9 @@ site is put together. You do not need to know how to code.
 | **Delete** a project forever | ❌ | ✅ |
 | Add / remove people, reset passwords and 2-step | ❌ | ✅ |
 | Change the "Recent" rules (Settings) | ❌ | ✅ |
-| Open the **Desk** (receipts, quotations, payments) | ❌ | ✅ |
+| Open the **Desk**: make and edit documents, record payments, print | ✅ (limited, switchable per person) | ✅ |
+| Desk: delete documents, settings, inventory, income charts, records, activity log, backup / restore | ❌ | ✅ |
+| Switch the Desk on or off for one person (Team page, **Desk: on/off**) | ❌ | ✅ |
 
 Give most teammates **Editor**. Keep **Owner** for two trusted people (so there is always a backup).
 The system never lets the last owner be removed.
@@ -385,15 +387,43 @@ Until then both pages say *"Not copied into the admin yet"*: press **Publish** o
 * The admin's strict page policy is unchanged: no inline scripts or styles, nothing loaded from other websites. Motion only changes classes and a few style
   values from the script file.
 
-## 9e. The Desk: receipts, quotations, invoices and payments (owners only)
+## 9e. The Desk: receipts, quotations, invoices and payments (owners fully, the team in a limited way)
 
 The **Desk** is the business back office: it makes quotations, invoices, receipts and equipment checklists, records payments,
-keeps an inventory, and shows the money overview. Owners open it from **Desk** in the admin menu (address: `/desk`).
+keeps an inventory, and shows the money overview. You open it from the **Website · Admin · Desk** switch at the top of the admin menu (address: `/desk`).
 
-**Who can see it.** Only a signed-in **owner**. Everybody else (visitors, search engines, editors, owners who are signed out) gets the same
+**Who can see it.** A fully signed-in **owner**, or an **editor whose Desk switch is on** (it is on by default for editors; an owner can turn it off per
+person on the **Team** page with **Desk: on / off**, and it takes effect on their very next click). Everybody else (visitors, search engines, switched-off
+editors, people who are signed out or have not typed their code yet) gets the same
 plain "Not found" they would get for a page that does not exist. There is no login form on `/desk` and no link to it anywhere public.
 The Desk's code is not part of the public website folder: the server sends it only after it has checked the sign-in.
 A remembered device (section 3) walks in quietly, like everywhere else.
+
+**What the team (editors) can and cannot do in the Desk.** This is enforced by the server, not just by hiding buttons.
+
+| | Owner | Editor with Desk |
+|---|:---:|:---:|
+| Open the Desk, see documents, print, download a PDF | ✅ | ✅ |
+| Create, edit, duplicate and convert documents; add the website's gear to them | ✅ | ✅ |
+| Record payments | ✅ | ✅ |
+| Overview: the "needs attention" tiles | ✅ | ✅ |
+| Overview income charts and the report page, Records (exports, payments list, **Activity log**) | ✅ | ❌ |
+| **Delete** a document | ✅ | ❌ |
+| Settings, numbering, divisions, inventory (stock / rate / availability), logos | ✅ | ❌ |
+| *Log past work*, *Back up data*, restore a backup, wipe | ✅ | ❌ |
+| Who the page is "Working as" | any team member | **locked to their own account name** |
+
+Good to know: the **"Working as" list fills itself** from the Team accounts that have the Desk (no typing); the Desk's own *Team* box in Settings is now only for
+people **without** an account. Everything an editor does is stamped in the activity log with their own account name, whatever their browser claims.
+An editor cannot reserve numbers in the settings, so if two people start the same "next number" at the same moment, the server gives the newer document the next
+free number and the page tells them ("That number was already taken, so it is now …"). One honest limit: the income charts are only *hidden* for editors,
+because the page needs all documents to show the list (editors can already see every document and its payments); what the server truly refuses is changing
+or deleting anything beyond documents and payments, and reading the activity log.
+If an editor opens the Desk before an owner ever has, it asks them to wait: an owner opens the Desk once to set it up.
+
+**Jumping between the parts.** At the top of the admin menu and of the Desk menu sits a small switch, **Website · Admin · Desk**. A gold-edged pill glides to
+whatever you point at (or tab to), and clicking fades the page out and the next one in. Leaving the Desk first saves anything you were typing.
+Editors without the Desk see only **Website · Admin**. These links exist only inside the two private pages; the public website still has no link to either.
 
 **What looks the same, what is new.** The Desk keeps every feature and animation of the original single file. Only the look follows the website:
 the website's gold and dark colours and its fonts (Outfit for headings and buttons, Albert Sans for text). The **printed paper** (quotation, invoice,
@@ -420,9 +450,9 @@ first, so on a remembered device it asks for a fresh authenticator code.
 
 | What | Database work |
 |---|---|
-| Opening the Desk | 1 read of the settings, 1 of the documents, 1 of the gear list (one request, no extra sign-in check) |
+| Opening the Desk | 1 read of the settings, 1 of the documents, 1 of the gear list, plus 1 tiny read of the team's names (one request, no extra sign-in check) |
 | Working | nothing at all while you type, move around or leave it open (it never asks "is there news?") |
-| Saving | one request about 2 seconds after you stop; **only the documents that changed**; one small record per document (payments are inside it) |
+| Saving | one request about 2 seconds after you stop; **only the documents that changed**; one small record per document (payments are inside it); a brand-new document also costs one quick look-up to make sure its number is free |
 | Activity list | read only when you open *Records → Activity*; each line deletes itself after 180 days |
 | Pictures and gear | never copied: the gear is read where it already lives, pictures are links |
 
@@ -461,7 +491,7 @@ Layers, from the outside in:
 | **Roles checked on the server**, last owner protected | A hand-made request pretending to be an owner |
 | **Auto sign-out** (2 h idle, 12 h max), one-time recovery codes | Forgotten open laptops, lost phones |
 | **Remembered devices** are optional, expire, rotate their secret at every use, only ever store a hash, can be forgotten, and still need a fresh code for managing people | A stolen laptop or a copied cookie |
-| **The Desk (`/desk`) is owner-only and invisible to everyone else**: the code is sent only after the sign-in is checked, everything else answers "Not found"; its data goes through the same locked door and checks as the admin; every field is rebuilt on the server from a fixed list; pictures can only be this site's own picture addresses | A visitor finding the back office, a hand-made request filling the database with junk |
+| **The Desk (`/desk`) is for owners and switched-on editors only, and invisible to everyone else**: the code is sent only after the sign-in is checked, everything else answers "Not found"; editors get a limited Desk (the server refuses delete / settings / inventory / activity log / backup / wipe, and stamps their name on their activity); its data goes through the same locked door and checks as the admin; every field is rebuilt on the server from a fixed list; pictures can only be this site's own picture addresses | A visitor finding the back office, a hand-made request filling the database with junk |
 | **Activity log of everything** | Knowing what happened |
 | **Publishing only calls Vercel's address**, rebuild only reads published projects | Tricking the server into calling somewhere else |
 | **Build stops** if the database cannot be read | An outage or error never wipes the live site |

@@ -30,7 +30,7 @@ static/           copied as-is: icons/, 404.html, favicon, fonts
 api/
   admin.js        the ADMIN door (POST /api/admin). Everything goes through its checks
   cron.js         optional daily check that refreshes the Recent bar
-  desk.js         the DESK page handler (/desk, /desk/print, /desk/report): sends the back-office app only to a signed-in owner, 'Not found' to everybody else
+  desk.js         the DESK page handler (/desk, /desk/print, /desk/report): sends the back-office app only to a signed-in owner or an editor with Desk access, 'Not found' to everybody else
   m.js            the PICTURE handler (/m/<code> -> the real picture from Drive; cuts out a crop with `sharp` when the code carries one)
   inquiry.js      the INQUIRY handler (Inquire form -> your Google Form)
   _desk/          the built Desk (made by `npm run build` from src/desk/; not public, served only by desk.js)

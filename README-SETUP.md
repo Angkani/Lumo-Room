@@ -304,7 +304,7 @@ Open the live site in a normal window and a private window. Tick each one.
 9j. ☐ **Remember this device (v2.5):** sign in on your own computer with **Remember this device for 30 days** ticked (password and code once). Close the browser,
     open `/admin` again: you are in without typing anything. **My account** lists the device. Try **Team > Add a teammate**: it asks for a fresh authenticator
     code, then continues. No new Vercel settings are needed; the database gets one tiny `devices` collection that tidies itself.
-9k. ☐ **The Desk (v2.6):** as an owner, **Desk** appears in the admin menu and opens `/desk` (the dark sidebar, "Saved" under the menu). *Inventory → Items* lists your Rental page gear. As an editor, or signed out, or in a private window, `/desk` says **Not found**.
+9k. ☐ **The Desk (v2.6, team access v2.7):** as an owner, the **Website · Admin · Desk** switch at the top of the admin menu opens `/desk` (the dark sidebar, "Saved" under the menu). *Inventory → Items* lists your Rental page gear. Signed out, or in a private window, `/desk` says **Not found**. On the **Team** page every editor has **Desk: on** by default (a limited Desk: documents and payments only); click it to switch the Desk off for that person. The "Working as" list in the Desk fills itself with your team accounts. (An owner must open the Desk once before editors can use it.)
 10. ☐ **Check the public site still hides things:** press F12 on the home page, Ctrl+Shift+F, search for
     `mongodb`, `ADMIN_SECRET`, a Drive ID: **no results**.
 11. ☐ Delete `SETUP_TOKEN` from Vercel and redeploy (section 6.6).
@@ -355,6 +355,6 @@ extra-strict cookie, so the admin falls back to a normal secure-flag-free cookie
   time can be **paused** by Atlas (it emails you first; **Resume** is one click, nothing is lost).
 * Free Atlas clusters are not meant for production-grade backups. Use **Atlas > Browse Collections > Export Collection**
   now and then to save a copy of `projects`.
-* **The Desk (`/desk`)** needs no new setting and no new account. It uses the same `MONGODB_URI`, `ADMIN_SECRET` and `MEDIA_SECRET`. Its files are built into `api/_desk/` by `npm run build` (and are also in the zip), and `vercel.json` includes them in the function. It adds three tables (`desk`, `deskdocs`, `desklogs`); a thousand documents are a few MB, and it only touches the database when it opens and about 2 seconds after you edit (README-HOW-IT-WORKS 9e).
+* **The Desk (`/desk`)** needs no new setting and no new account (editors use their normal sign-in; the per-person Desk switch is on the Team page). It uses the same `MONGODB_URI`, `ADMIN_SECRET` and `MEDIA_SECRET`. Its files are built into `api/_desk/` by `npm run build` (and are also in the zip), and `vercel.json` includes them in the function. It adds three tables (`desk`, `deskdocs`, `desklogs`); a thousand documents are a few MB, and it only touches the database when it opens and about 2 seconds after you edit (README-HOW-IT-WORKS 9e).
 * Photos cost nothing here: they stay in Google Drive. A **cropped** photo is cut out by the picture handler the first time it is
   requested and then kept by Vercel's cache for a month, so it costs one short function run per cropped photo and size, not per visit.
