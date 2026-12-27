@@ -50,14 +50,6 @@ function boot(){
     if(j.truncated)toast('The Desk holds more than '+S.docs.length+' documents; only the newest part is shown. Export a backup and tidy up.');
   });
 }
-/* Website · Admin · Desk switch: the pill glides to what you point at; pending edits are saved first, the page fades out, the next one fades in */
-$$('#hop a').forEach(function(a){a.addEventListener('click',function(e){
-  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  e.preventDefault();if(a.classList.contains('on'))return;
-  var href=a.getAttribute('href'),calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.documentElement.classList.add(href==='/'?'leave-all':'leave');
-  var saved=Promise.race([Promise.resolve(BOOTED?flush():true),new Promise(function(r){setTimeout(r,1500)})]);
-  Promise.all([new Promise(function(r){setTimeout(r,calm?0:190)}),saved]).then(function(){location.href=href});
-})});
-window.addEventListener('pageshow',function(e){if(e.persisted)document.documentElement.classList.remove('leave','leave-all')});
+/* Website · Admin · Desk switch: the pill glides to what you point at; the other parts open in their own tab, so the Desk you are working in stays as it is */
+$$('#hop a').forEach(function(a){a.addEventListener('click',function(e){if(a.classList.contains('on'))e.preventDefault()})});
 boot();

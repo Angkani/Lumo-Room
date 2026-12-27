@@ -68,7 +68,7 @@ function viewHome(host) {
     qbox.appendChild(h("a", { class: "btn", href: "#/projects/new" }, aic("plus", 15), "New project"));
     qbox.appendChild(h("a", { class: "btn", href: "#/films/new" }, aic("plus", 15), "New film"));
     qbox.appendChild(h("a", { class: "btn", href: "#/rental" }, aic("plus", 15), "Add rental gear"));
-    if (j.desk) qbox.appendChild(h("a", { class: "btn gold", href: "/desk#new", onclick: hopGo }, "New quotation", aic("ext", 15)));
+    if (j.desk) qbox.appendChild(h("a", { class: "btn gold", href: "/desk#new", target: "_blank", rel: "noopener" }, "New quotation", aic("ext", 15)));
     qa.appendChild(qbox);
     put(side, qa);
 
@@ -87,7 +87,7 @@ function viewHome(host) {
     if (j.desk) {
       var dk = hcard("Desk", "Business");
       dk.appendChild(h("p", { class: "hnote", text: S.user.role === "owner" ? "Quotations, invoices, receipts and payments for rentals and productions, plus the inventory and the money overview." : "Make quotations, invoices and receipts, and record payments." }));
-      dk.appendChild(h("a", { class: "btn", href: "/desk", onclick: hopGo }, "Open the Desk", aic("ext", 15)));
+      dk.appendChild(h("a", { class: "btn", href: "/desk", target: "_blank", rel: "noopener" }, "Open the Desk", aic("ext", 15)));
       put(side, dk);
     }
 

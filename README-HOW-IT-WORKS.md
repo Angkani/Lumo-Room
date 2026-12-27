@@ -425,8 +425,16 @@ or deleting anything beyond documents and payments, and reading the activity log
 If an editor opens the Desk before an owner ever has, it asks them to wait: an owner opens the Desk once to set it up.
 
 **Jumping between the parts.** At the top of the admin menu and of the Desk menu sits a small switch, **Website · Admin · Desk**. A gold-edged pill glides to
-whatever you point at (or tab to), and clicking fades the page out and the next one in. Leaving the Desk first saves anything you were typing.
-Editors without the Desk see only **Website · Admin**. These links exist only inside the two private pages; the public website still has no link to either.
+whatever you point at (or tab to). Pressing one opens that part **in a new tab** (from v2.9), so what you are doing stays exactly as it is: you can keep a quotation
+open in the Desk and look something up in the admin. The part you are already in does nothing when pressed. The same goes for **New quotation** and **Open the Desk** on
+the admin's Home page and the **Desk** item in the admin menu. Editors without the Desk see only **Website · Admin**. These links exist only inside the two private pages;
+the public website still has no link to either. (Pressing the same part twice opens a second tab. Two Desk tabs are safe: the Desk warns when another tab changed
+the same document, but one Desk tab is calmer.)
+
+**The logo on paper.** Every printed quotation, invoice, receipt and checklist, and the round seal on the back of the slip, carries **the website's logo** (the `logo` in `site.js`)
+automatically, so a new website logo reaches the paper by itself. In *Settings* each division can instead use **its own picture** (a Drive link) or the **drawn mark** that
+the Desk came with; the line under the buttons says which one is printing. If the logo cannot load, the paper shows the drawn mark (the preview) or leaves the space empty
+(the print window) instead of a broken picture, and printing waits a moment for the logo before it opens the printer.
 
 **What looks the same, what is new.** The Desk keeps every feature and animation of the original single file. Only the look follows the website:
 the website's gold and dark colours and its fonts (Outfit for headings and buttons, Albert Sans for text). The **printed paper** (quotation, invoice,

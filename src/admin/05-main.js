@@ -35,26 +35,20 @@ function render() {
   if (S.state === "ok") return shell();
 }
 
-// Website · Admin · Desk: one small switch to jump between the three parts of Lumo. The pill glides to whatever you point at; the page fades out and the next one fades in.
+// Website · Admin · Desk: one small switch. The pill glides to whatever you point at, and each part opens in its own tab, so what you are doing here stays put.
 // (Links to /admin and /desk exist ONLY inside these two private pages, never on the public website.)
 function hopBar(here) {
   var parts = [["/", "Website", "site"], ["/admin", "Admin", "admin"]].concat(S.user.desk ? [["/desk", "Desk", "desk"]] : []);
   var at = 0; parts.forEach(function (p, i) { if (p[2] === here) at = i; });
   return h("nav", { class: "hop n" + parts.length + " at" + at, "aria-label": "Switch between the website, the admin and the desk" },
     h("span", { class: "hoppill", "aria-hidden": "true" }),
-    parts.map(function (p) { return h("a", { href: p[0], class: p[2] === here ? "on" : "", "aria-current": p[2] === here ? "page" : null, text: p[1], onclick: hopGo }); }));
+    parts.map(function (p) {
+      var now = p[2] === here;
+      return h("a", { href: p[0], class: now ? "on" : "", "aria-current": now ? "page" : null, target: now ? null : "_blank", rel: now ? null : "noopener", title: now ? null : "Opens in a new tab", text: p[1], onclick: hopHere });
+    }));
 }
-function hopGo(e) {
-  var a = e.currentTarget, href = a.getAttribute("href");
-  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  if (a.classList.contains("on")) return;
-  if (S.dirty) { if (!window.confirm("You have unsaved changes. Leave this page and lose them?")) return; S.dirty = false; }
-  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.documentElement.classList.add(href === "/" ? "leave-all" : "leave");
-  setTimeout(function () { location.href = href; }, calm ? 0 : 190);
-}
-window.addEventListener("pageshow", function (e) { if (e.persisted) document.documentElement.classList.remove("leave", "leave-all"); });
+// the part you are already in does nothing when pressed (the others open in a new tab by themselves)
+function hopHere(e) { if (e.currentTarget.classList.contains("on")) e.preventDefault(); }
 
 var viewHost = null;
 // The side menu follows the work: Home first, then what is shown on the website, then the business side, then the studio's own housekeeping.
@@ -75,7 +69,7 @@ function shell() {
   var nav = h("nav", { class: "nav", "aria-label": "Main" });
   menuGroups().forEach(function (g) {
     if (g[0]) nav.appendChild(h("div", { class: "navlbl", text: g[0] }));
-    g[1].forEach(function (it) { nav.appendChild(h("a", { href: it[0], "data-r": it[0], title: it[2], text: it[1], onclick: it[0].charAt(0) === "/" ? hopGo : null })); });
+    g[1].forEach(function (it) { nav.appendChild(h("a", { href: it[0], "data-r": it[0], title: it[2], text: it[1], target: it[0].charAt(0) === "/" ? "_blank" : null, rel: it[0].charAt(0) === "/" ? "noopener" : null })); });
   });
   pubHost = h("div", { class: "pub" });
   crumbEl = h("span", { class: "crumb" });

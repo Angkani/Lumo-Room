@@ -207,9 +207,24 @@ function qrSvg(url){
   for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))p+='M'+c+' '+r+'h1v1h-1z';
   return '<svg viewBox="-2 -2 '+(n+4)+' '+(n+4)+'" xmlns="http://www.w3.org/2000/svg"><path d="'+p+'" fill="#000"/></svg>';
 }
+/* The logo on paper: the website's own logo unless this division was given its own picture (Settings), or asked for the drawn mark.
+   An older "Use the website logo" choice (a copy of that same address) follows the website too, so a new site logo reaches the paper by itself. */
+function siteLogoSrc(){return BRAND&&BRAND.logo?'/m/'+BRAND.logo+'?w=600':''}
+function paperLogo(div){
+  var own=div.logo||'';
+  if(own&&!(BRAND&&BRAND.logo&&own.indexOf('/m/'+BRAND.logo)===0))return {src:own,site:false};
+  var site=siteLogoSrc();
+  if(div.noSiteLogo||!site)return {src:'',site:false};
+  return {src:site,site:true};
+}
+/* if the website logo cannot load (offline, Drive busy), the paper shows the drawn mark instead of a broken picture */
+document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.classList&&t.classList.contains('lg')&&t.classList.contains('site'))t.outerHTML=markSvg()},true);
+function logoMode(div){var l=paperLogo(div);return l.site?'site':l.src?'custom':'mark'}
+function markSvg(){return '<svg class="lg" viewBox="0 0 60 82" fill="none" stroke="currentColor"><path d="M46 5 L5 71" stroke-width="2.4" stroke-linecap="round"/><path d="M47 5 L55 60" stroke-width="1.8" stroke-linecap="round"/><path d="M41 8 L50 6M38 14 L49 9M35 20 L50 13" stroke-width="1" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="27" ry="3.6" fill="currentColor" stroke="none"/></svg>'}
 function logoHtml(div){
-  if(div.logo)return '<img class="lg" src="'+esc(div.logo)+'" alt="">';
-  return '<svg class="lg" viewBox="0 0 60 82" fill="none" stroke="currentColor"><path d="M46 5 L5 71" stroke-width="2.4" stroke-linecap="round"/><path d="M47 5 L55 60" stroke-width="1.8" stroke-linecap="round"/><path d="M41 8 L50 6M38 14 L49 9M35 20 L50 13" stroke-width="1" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="27" ry="3.6" fill="currentColor" stroke="none"/></svg>';
+  var l=paperLogo(div);
+  if(l.src)return '<img class="lg'+(l.site?' site'+(BRAND.mono?' mono':''):'')+'" src="'+esc(l.src)+'" alt="">';
+  return markSvg();
 }
 function kv(label,inner,o){o=o||{};if(!EDIT&&!inner&&!o.ln)return '';return '<div class="kv'+(o.ln?' ln':'')+(o.full?' full':'')+(o.x?' x':'')+'"><span>'+label+'</span><b>'+(inner||'&nbsp;')+'</b></div>'}
 function trow(cls,label,val,show){if(!EDIT&&!show)return '';return '<div class="tr '+cls+(EDIT&&!show?' ghost':'')+'"><span>'+label+'</span><b>'+val+'</b></div>'}
@@ -306,7 +321,7 @@ var ICON_PH='<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.
 function backSheet(div){
   var b=div.back,ring=(b.seal||'LUMO · ROOM').split(/\s*·\s*/).join(' · ');ring='· '+ring+' '+'· '+ring+' '+'· '+ring+' ';
   var seal='<svg viewBox="0 0 100 100"><defs><path id="sealPath" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text font-family="Montserrat,Arial,sans-serif" font-size="7.4" font-weight="500" fill="#000"><textPath href="#sealPath" textLength="236" lengthAdjust="spacing">'+esc(ring)+'</textPath></text>'+
-    (div.logo?'<image href="'+esc(div.logo)+'" x="34" y="27" width="32" height="44" preserveAspectRatio="xMidYMid meet"/>':'<g transform="translate(34 27) scale(.5)" fill="none" stroke="#000"><path d="M46 5 L5 71" stroke-width="2.6" stroke-linecap="round"/><path d="M47 5 L55 60" stroke-width="2" stroke-linecap="round"/><path d="M41 8 L50 6M38 14 L49 9M35 20 L50 13" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="27" ry="3.6" fill="#000" stroke="none"/></g>')+'</svg>';
+    (paperLogo(div).src?'<image class="'+(paperLogo(div).site&&BRAND.mono?'mono':'')+'" href="'+esc(paperLogo(div).src)+'" x="34" y="27" width="32" height="44" preserveAspectRatio="xMidYMid meet"/>':'<g transform="translate(34 27) scale(.5)" fill="none" stroke="#000"><path d="M46 5 L5 71" stroke-width="2.6" stroke-linecap="round"/><path d="M47 5 L55 60" stroke-width="2" stroke-linecap="round"/><path d="M41 8 L50 6M38 14 L49 9M35 20 L50 13" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="27" ry="3.6" fill="#000" stroke="none"/></g>')+'</svg>';
   var br=(b.brand||'').split(' ');var first=br.shift();
   return '<section class="sheet back"><i class="gb l"></i><i class="gb r"></i><div><div class="tag"><div class="seal">'+seal+'</div><div class="qr">'+qrSvg(b.qr)+'</div><div class="vu">'+esc(b.title)+'</div><div class="ph">'+ICON_PH+'<span>'+esc(b.phone)+'</span></div></div><div class="bn"><b>'+esc(first||'')+'</b> '+esc(br.join(' '))+'</div></div></section>';
 }
@@ -702,7 +717,7 @@ function renderSettings(){
   $('#setBody').innerHTML=
    '<div class="sec">App</div><div class="g2"><div class="f"><label>App name (top-left)</label><input data-sa="name" value="'+esc(S.app.name)+'"></div><div class="f"><label>Other people (no account) — one name per line</label><textarea data-st="1" style="min-height:84px" placeholder="Juan Dela Cruz">'+esc(S.team.join('\n'))+'</textarea><div class="note" style="margin-top:4px">'+(ACCTS.length?'<b>Team accounts are added automatically:</b> '+esc(ACCTS.join(', '))+'. Add people here only if they have no account.<br>':'')+'Pick who is using the desk from the menu at the top. Their name is filled in as “Released by” on new documents and saved with payments and activity.</div></div></div><div class="sec">This division</div><div class="g3">'+fld('Brand name','name')+fld('Subtitle','sub')+'<div class="f"><label>Type</label><select data-sp="kind"><option value="rental"'+(div.kind==='rental'?' selected':'')+'>Rental (days, checklist)</option><option value="production"'+(div.kind==='production'?' selected':'')+'>Production (scope, deliverables)</option></select></div></div>'+
    fld('Items of this division come from the website\'s Rental page (name, photo and description are edited there)','gear',{chk:1})+
-   '<div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap"><button class="btn sm" id="sLogo">Logo from Drive link</button>'+(BRAND.logo?'<button class="btn sm" id="sLogoSite">Use the website logo</button>':'')+'<button class="btn sm" id="sLogoX">Use default logo</button></div>'+
+   '<div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap"><button class="btn sm'+(logoMode(div)==='site'?' on':'')+'" id="sLogoSite"'+(BRAND.logo?'':' disabled title="No logo is set on the website yet (site.js)"')+'>Website logo (automatic)</button><button class="btn sm'+(logoMode(div)==='custom'?' on':'')+'" id="sLogo">Logo from Drive link</button><button class="btn sm'+(logoMode(div)==='mark'?' on':'')+'" id="sLogoX">Drawn mark</button></div><p style="font-size:11px;color:var(--mut);margin:0 0 10px">Printed on every document of this division: '+({site:'the website logo, kept in step with the site',custom:'the picture you chose',mark:'the drawn mark'}[logoMode(div)])+'.</p>'+
    '<div class="sec">Document types &amp; numbering — '+esc(div.name+' '+div.sub)+' <span style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--mut)">(switch workspace in the menu to edit the other)</span></div>'+tr+fld('Number digits','digits',{num:1})+
    '<div class="sec">Defaults for new documents</div><div class="g3">'+fld('Due / valid days','defaults.dueDays',{num:1})+fld('VAT %','defaults.vat',{num:1})+fld('QR link (not printed as text)','defaults.qrUrl')+'</div>'+
    '<div style="display:flex;gap:18px">'+fld('Add VAT by default','defaults.vatOn',{chk:1})+fld('Show QR code','defaults.qrOn',{chk:1})+'</div>'+
@@ -719,9 +734,9 @@ $('#setBody').addEventListener('input',function(e){
 $('#setBody').addEventListener('change',function(e){if(e.target.dataset.sp==='kind'||e.target.dataset.sp==='gear'){renderSettings()}});
 $('#setBody').addEventListener('click',function(e){
   var id=e.target.id,div=curDiv();
-  if(id==='sLogo'){askImg('Logo for '+div.name+' '+div.sub,function(src){div.logo=src;persist();renderPaper();renderSettings()})}
-  if(id==='sLogoSite'&&BRAND.logo){div.logo='/m/'+BRAND.logo+'?w=480';persist();renderPaper();renderSettings()}
-  if(id==='sLogoX'){div.logo='';persist();renderSettings()}
+  if(id==='sLogo'){askImg('Logo for '+div.name+' '+div.sub,function(src){div.logo=src;div.noSiteLogo=false;persist();renderPaper();renderSettings()})}
+  if(id==='sLogoSite'&&BRAND.logo){div.logo='';div.noSiteLogo=false;persist();renderPaper();renderSettings()}
+  if(id==='sLogoX'){div.logo='';div.noSiteLogo=true;persist();renderPaper();renderSettings()}
   if(id==='sAddDiv'){var nm=prompt('Name for the new division (e.g. Lumo Studio)?');if(!nm)return;var n=JSON.parse(JSON.stringify(div));n.id=uid();n.name=nm.split(' ')[0];n.sub=(nm.split(' ').slice(1).join(' ')||'').toUpperCase();Object.keys(n.types).forEach(function(k){n.types[k].next=1});n.gear=false;n.lib={items:[],addons:[],packages:[]};S.divisions.push(n);S.ui.div=n.id;persist();renderSettings();renderList()}
   if(id==='sDelDiv'){if(S.divisions.length<2)return toast('You need at least one division.');if(S.docs.some(function(d){return d.div===div.id}))return toast('Delete or move its documents first.');if(!confirm('Delete division "'+div.name+' '+div.sub+'"?'))return;S.divisions=S.divisions.filter(function(d){return d.id!==div.id});S.ui.div=S.divisions[0].id;persist();renderSettings();renderList()}
   if(id==='sExp')doBackup();

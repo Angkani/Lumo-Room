@@ -44,10 +44,20 @@ function sheets(job){
     var m=e.target.dataset.m,v=e.target.dataset.v;
     if(m)mode=m;
     if(v)view=v;
-    if(e.target.id==='go'){D.title=title;window.print();return}
+    if(e.target.id==='go'){pictures(function(){D.title=title;window.print()});return}
     render();
   });
   window.addEventListener('resize',render);render();
-  if(opts.auto){$('tip').classList.add('on');setTimeout(function(){D.title=title;window.print()},900)}
+  /* a logo that cannot load is hidden instead of printing as a broken picture */
+  root.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('lg'))t.classList.add('gone')},true);
+  /* printing by itself waits (up to 4 s) for the pictures, so the logo is never missing from the page */
+  function pictures(cb){
+    var im=[].slice.call(root.querySelectorAll('img')).filter(function(i){return!i.complete}),left=im.length,done=false;
+    function fin(){if(done)return;done=true;cb()}
+    if(!left)return fin();
+    im.forEach(function(i){var f=function(){if(--left<=0)fin()};i.addEventListener('load',f);i.addEventListener('error',f)});
+    setTimeout(fin,4000);
+  }
+  if(opts.auto){$('tip').classList.add('on');setTimeout(function(){pictures(function(){D.title=title;window.print()})},900)}
 }
 })();
