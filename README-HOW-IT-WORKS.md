@@ -598,6 +598,7 @@ purpose; anyone can save a picture they can see.
 | "Session ended, please sign in again" | You were idle for 2 hours, or your password was changed. Sign in again. |
 | "Too many attempts" | Wait 15 minutes. |
 | Pictures do not show on the public site | Same Drive sharing rule. Also check `MEDIA_SECRET` exists in Vercel. |
+| The public site looks like an empty frame (no logo, no hero photo, empty "Latest" bar, frozen `00:00:00:00`) | The page loaded but its script did not start. Since v2.8.1 the site first reloads itself once, then shows **"This page did not finish loading"** with the reason in small print (take a screenshot of it). Usual causes: an ad blocker / VPN / extension (try a private window), or an old page kept by the browser (**Ctrl+Shift+R**). If it shows in every browser and on phones too, open **F12 → Console** and send the red line. |
 
 ---
 

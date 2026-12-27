@@ -12,7 +12,7 @@
     v.addEventListener("error",function(){k++;if(k<vs.length){v.src=vs[k];v.load();var p=v.play();if(p&&p.catch)p.catch(function(){})}});
     if(vs.length){v.src=vs[0];if(!RM){var p=v.play();if(p&&p.catch)p.catch(function(){})}}
   }
-  if(hasMedia)$("#photoNote").hidden=true;
+  $("#photoNote").hidden=hasMedia;
   var tel=String(CONFIG.phone||"").replace(/[^\d+]/g,"");
   $$("[data-cfg]").forEach(function(n){var k=n.getAttribute("data-cfg");
     if(k==="email")n.innerHTML=CONFIG.email?'<a href="mailto:'+esc(CONFIG.email)+'">'+esc(CONFIG.email)+'</a>':'';

@@ -28,3 +28,4 @@ window.addEventListener("hashchange",function(){var h=location.hash.replace("#",
 (function(){var h=(location.hash||"#home").replace("#","").split("/");show(h[0]==="contact"?"home":h[0],h[0]==="album"?h[1]:null,true,true)})();
 revealScan();
 introReveal();
+document.documentElement.setAttribute("data-ready","1");

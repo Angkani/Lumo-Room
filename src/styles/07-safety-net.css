@@ -1,0 +1,7 @@
+/* ---- the notice shown only when the site's script did not start (see the safety net at the end of scripts/boot.js) ---- */
+.boot-note{position:fixed;left:50%;bottom:max(1.25rem,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;width:min(30rem,calc(100vw - 2rem));padding:1rem 1.125rem;border-radius:.875rem;background:#17150F;color:#F6F4EE;border:1px solid rgba(211,182,118,.35);box-shadow:0 .75rem 2.5rem rgba(0,0,0,.35);font:400 .9375rem/1.5 "Albert Sans",system-ui,sans-serif}
+.boot-note b{display:block;font-weight:500;font-size:1rem;margin-bottom:.25rem}
+.boot-note p{margin:0 0 .75rem;color:rgba(246,244,238,.75)}
+.boot-note small{display:block;margin:0 0 .75rem;color:rgba(246,244,238,.45);font:400 .75rem/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-word}
+.boot-note button{appearance:none;border:0;border-radius:999px;padding:.5rem 1.125rem;background:#B8955A;color:#17150F;font:500 .875rem/1 "Albert Sans",system-ui,sans-serif;cursor:pointer}
+.boot-note button:hover{background:#D3B676}
