@@ -435,6 +435,10 @@ the same document, but one Desk tab is calmer.)
 automatically, so a new website logo reaches the paper by itself. In *Settings* each division can instead use **its own picture** (a Drive link) or the **drawn mark** that
 the Desk came with; the line under the buttons says which one is printing. If the logo cannot load, the paper shows the drawn mark (the preview) or leaves the space empty
 (the print window) instead of a broken picture, and printing waits a moment for the logo before it opens the printer.
+**Empty space around the logo file is cut away for you.** Many logo files have a wide see-through (or white) margin around the actual mark, which used to make the logo look tiny on paper.
+Every logo printed by the Desk is now asked for with `?t=1` (`/m/<code>?w=800&t=1`): the server (`api/m.js`) takes the full-size file from Drive, trims the empty margin, and hands back
+just the mark (a PNG that keeps its see-through, or a JPEG for a file saved on white). The paper then gives that mark a generous height (taller than the name beside it; a wide wordmark is allowed to be much wider than a square mark), and a bigger square on the seal at the back. You do not need to edit the logo file or re-upload anything. If a file cannot be trimmed (not a picture, or completely
+empty) it is printed as it is. The website itself still uses the normal, untrimmed picture.
 
 **What looks the same, what is new.** The Desk keeps every feature and animation of the original single file. Only the look follows the website:
 the website's gold and dark colours and its fonts (Outfit for headings and buttons, Albert Sans for text). The **printed paper** (quotation, invoice,

@@ -1,4 +1,4 @@
-// MEDIA HANDLER   (address on the site:  /m/<code>?w=<width>)
+// MEDIA HANDLER   (address on the site:  /m/<code>?w=<width>   and, for logos,  ?t=1  to cut away the empty margin around the picture)
 // The page asks for  /m/<scrambled code>  instead of a Google Drive link. This function unscrambles the code,
 // fetches the picture from Google Drive on the server, and hands it back. Result: the real Drive file IDs
 // never appear in the page or in the browser's network tab, and Vercel keeps a copy close to your visitors,
@@ -49,13 +49,18 @@ export default async function handler(req, res) {
   const original = url.searchParams.get("o") === "1";
   const w = pickWidth(url.searchParams.get("w"));
   const biggest = WIDTHS[WIDTHS.length - 1];
+  // ?t=1 (logos on paper): the empty margin round the picture is cut away, so the mark itself fills the space it is given
+  const trim = url.searchParams.get("t") === "1" && !crop;
 
-  // a cropped photo is tried cropped first; if cropping is impossible right now the plain picture is served (briefly cached) rather than nothing
-  for (const useCrop of crop ? [crop, null] : [null]) {
+  // a cropped (or trimmed) picture is tried that way first; if it is impossible right now the plain picture is served (briefly cached) rather than nothing
+  for (const mode of crop ? [{ crop }, {}] : trim ? [{ trim: true }, {}] : [{}]) {
+    const useCrop = mode.crop || null, useTrim = !!mode.trim;
     // when cropping, ask Drive for enough pixels that the cropped part still has the width wanted
     const fetchW = useCrop ? WIDTHS.find((x) => x >= Math.min(w / useCrop[2], biggest)) || biggest : w;
-    const keep = useCrop || !crop ? "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800" : "public, max-age=60, s-maxage=60";
-    for (const src of sources(id, fetchW, original && !useCrop)) {
+    const planned = useCrop || useTrim;
+    const keep = planned || !(crop || trim) ? "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800" : "public, max-age=60, s-maxage=60";
+    // trimming starts from the full-size file, so the mark keeps all its sharpness once the margin is gone
+    for (const src of sources(id, fetchW, (original && !useCrop) || useTrim)) {
       try {
         const up = await fetch(src, {
           redirect: "follow",
@@ -66,6 +71,18 @@ export default async function handler(req, res) {
         const size = Number(up.headers.get("content-length") || 0);
         if (!up.ok || !/^image\//i.test(type) || !up.body) continue;
         if (size > MAX_BYTES) continue;
+
+        if (useTrim && req.method !== "HEAD") {
+          const out = await trimmed(up, w);
+          if (!out) continue; // could not trim this copy: try the next source
+          res.statusCode = 200;
+          res.setHeader("Content-Type", out.type);
+          res.setHeader("Content-Length", String(out.data.length));
+          res.setHeader("Cache-Control", keep);
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          res.setHeader("Content-Disposition", "inline");
+          return res.end(out.data);
+        }
 
         if (useCrop && req.method !== "HEAD") {
           const out = await cropped(up, useCrop, w, original);
@@ -80,8 +97,8 @@ export default async function handler(req, res) {
         }
 
         res.statusCode = 200;
-        res.setHeader("Content-Type", useCrop ? "image/jpeg" : type);
-        if (size && !useCrop) res.setHeader("Content-Length", String(size));
+        res.setHeader("Content-Type", useCrop ? "image/jpeg" : useTrim ? "image/png" : type);
+        if (size && !planned) res.setHeader("Content-Length", String(size));
         res.setHeader("Cache-Control", keep);
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.setHeader("Content-Disposition", "inline");
@@ -114,6 +131,29 @@ async function cropped(up, crop, w, original) {
     // never make the picture bigger than the pixels we really have
     const outW = original ? cw : Math.min(w, cw);
     return await img.extract({ left, top, width: cw, height: ch }).resize({ width: outW, withoutEnlargement: true }).jpeg({ quality: 84, progressive: true }).toBuffer();
+  } catch {
+    return null;
+  }
+}
+
+// read the (size-capped) picture, cut away the empty margin (transparent, or the colour of the corner), shrink to the asked width.
+// A picture with see-through parts stays a PNG (the see-through is kept); any other becomes a high-quality JPEG. Returns null when it cannot.
+async function trimmed(up, w) {
+  const sharp = await getSharp();
+  if (!sharp) return null;
+  try {
+    const chunks = []; let n = 0;
+    for await (const c of Readable.fromWeb(up.body)) { n += c.length; if (n > MAX_BYTES) return null; chunks.push(c); }
+    const buf = Buffer.concat(chunks);
+    const base = sharp(buf, { failOn: "error", limitInputPixels: 80e6 }).rotate();
+    const meta = await base.metadata();
+    const cut = await base.trim({ threshold: 10 }).raw().toBuffer({ resolveWithObject: true });
+    let { width, height, channels } = cut.info;
+    // a blank picture, or one where only a speck is left, is not worth cutting: let the plain picture be served instead
+    if (!width || !height || width < 12 || height < 12) return null;
+    const img = sharp(cut.data, { raw: { width, height, channels } }).resize({ width: Math.min(w, width), withoutEnlargement: true });
+    if (meta.hasAlpha) return { type: "image/png", data: await img.png({ compressionLevel: 9 }).toBuffer() };
+    return { type: "image/jpeg", data: await img.jpeg({ quality: 92, progressive: true }).toBuffer() };
   } catch {
     return null;
   }
