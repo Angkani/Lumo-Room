@@ -5,8 +5,9 @@
 .brand{display:flex;align-items:center;gap:1.4em}
 .brand .lg{width:3.4em;height:4.6em;display:block;object-fit:contain}
 .brand .sep{width:.1em;height:4.6em;background:var(--k)}
-/* the website's own logo keeps its shape (a wide wordmark is allowed to be wider than the drawn mark's box) */
-.brand .lg.site{width:auto;max-width:11em}
+/* a real logo picture (the website's, or one chosen in Settings) keeps its own shape and is given more room than the drawn mark: the server has already cut away the empty margin of the file, so what is printed is the mark itself */
+.brand .lg.pic{width:auto;height:5.6em;max-width:17em}
+.brand .lg.pic+.sep{height:5em}
 .lg.mono,.seal image.mono{filter:brightness(0)}
 .lg.gone{visibility:hidden}
 .brand b{display:block;font-size:2.7em;font-weight:800;line-height:1;letter-spacing:-.025em}
@@ -93,7 +94,7 @@ ul.inc li::before{content:"";position:absolute;left:.2em;top:.62em;width:.38em;h
 .sheet.A6{width:105mm;min-height:147.6mm;font-size:5.5pt}
 .A6 .topbar{height:1.5em}
 .A6 .hd{padding:1em 1.7em .8em}
-.A6 .brand{gap:1.1em}.A6 .brand .lg{width:2.8em;height:3.8em}.A6 .brand .lg.site{width:auto;max-width:8.5em}.A6 .brand .sep{height:3.8em}
+.A6 .brand{gap:1.1em}.A6 .brand .lg{width:2.8em;height:3.8em}.A6 .brand .lg.pic{width:auto;height:4.8em;max-width:12em}.A6 .brand .lg.pic+.sep{height:4.2em}.A6 .brand .sep{height:3.8em}
 .A6 .brand b{font-size:2.35em}.A6 .brand span{font-size:1.7em}
 .A6 .meta .no{font-size:1.65em}.A6 .meta .d br{display:none}.A6 .dsp{display:inline}
 .A6 .rule{margin:0 1.2em}

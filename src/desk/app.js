@@ -209,21 +209,23 @@ function qrSvg(url){
 }
 /* The logo on paper: the website's own logo unless this division was given its own picture (Settings), or asked for the drawn mark.
    An older "Use the website logo" choice (a copy of that same address) follows the website too, so a new site logo reaches the paper by itself. */
-function siteLogoSrc(){return BRAND&&BRAND.logo?'/m/'+BRAND.logo+'?w=600':''}
+/* every logo goes through ?t=1: the server cuts away the empty margin of the picture file, so the mark itself fills the space on paper */
+function trimmedLogo(src){return src.split('?')[0]+'?w=800&t=1'}
+function siteLogoSrc(){return BRAND&&BRAND.logo?trimmedLogo('/m/'+BRAND.logo):''}
 function paperLogo(div){
   var own=div.logo||'';
-  if(own&&!(BRAND&&BRAND.logo&&own.indexOf('/m/'+BRAND.logo)===0))return {src:own,site:false};
+  if(own&&!(BRAND&&BRAND.logo&&own.indexOf('/m/'+BRAND.logo)===0))return {src:trimmedLogo(own),site:false};
   var site=siteLogoSrc();
   if(div.noSiteLogo||!site)return {src:'',site:false};
   return {src:site,site:true};
 }
 /* if the website logo cannot load (offline, Drive busy), the paper shows the drawn mark instead of a broken picture */
-document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.classList&&t.classList.contains('lg')&&t.classList.contains('site'))t.outerHTML=markSvg()},true);
+document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.classList&&t.classList.contains('lg')&&t.classList.contains('pic'))t.outerHTML=markSvg()},true);
 function logoMode(div){var l=paperLogo(div);return l.site?'site':l.src?'custom':'mark'}
 function markSvg(){return '<svg class="lg" viewBox="0 0 60 82" fill="none" stroke="currentColor"><path d="M46 5 L5 71" stroke-width="2.4" stroke-linecap="round"/><path d="M47 5 L55 60" stroke-width="1.8" stroke-linecap="round"/><path d="M41 8 L50 6M38 14 L49 9M35 20 L50 13" stroke-width="1" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="27" ry="3.6" fill="currentColor" stroke="none"/></svg>'}
 function logoHtml(div){
   var l=paperLogo(div);
-  if(l.src)return '<img class="lg'+(l.site?' site'+(BRAND.mono?' mono':''):'')+'" src="'+esc(l.src)+'" alt="">';
+  if(l.src)return '<img class="lg pic'+(l.site?' site'+(BRAND.mono?' mono':''):'')+'" src="'+esc(l.src)+'" alt="">';
   return markSvg();
 }
 function kv(label,inner,o){o=o||{};if(!EDIT&&!inner&&!o.ln)return '';return '<div class="kv'+(o.ln?' ln':'')+(o.full?' full':'')+(o.x?' x':'')+'"><span>'+label+'</span><b>'+(inner||'&nbsp;')+'</b></div>'}
@@ -321,7 +323,7 @@ var ICON_PH='<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.
 function backSheet(div){
   var b=div.back,ring=(b.seal||'LUMO · ROOM').split(/\s*·\s*/).join(' · ');ring='· '+ring+' '+'· '+ring+' '+'· '+ring+' ';
   var seal='<svg viewBox="0 0 100 100"><defs><path id="sealPath" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text font-family="Montserrat,Arial,sans-serif" font-size="7.4" font-weight="500" fill="#000"><textPath href="#sealPath" textLength="236" lengthAdjust="spacing">'+esc(ring)+'</textPath></text>'+
-    (paperLogo(div).src?'<image class="'+(paperLogo(div).site&&BRAND.mono?'mono':'')+'" href="'+esc(paperLogo(div).src)+'" x="34" y="27" width="32" height="44" preserveAspectRatio="xMidYMid meet"/>':'<g transform="translate(34 27) scale(.5)" fill="none" stroke="#000"><path d="M46 5 L5 71" stroke-width="2.6" stroke-linecap="round"/><path d="M47 5 L55 60" stroke-width="2" stroke-linecap="round"/><path d="M41 8 L50 6M38 14 L49 9M35 20 L50 13" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="27" ry="3.6" fill="#000" stroke="none"/></g>')+'</svg>';
+    (paperLogo(div).src?'<image class="'+(paperLogo(div).site&&BRAND.mono?'mono':'')+'" href="'+esc(paperLogo(div).src)+'" x="27" y="27" width="46" height="46" preserveAspectRatio="xMidYMid meet"/>':'<g transform="translate(34 27) scale(.5)" fill="none" stroke="#000"><path d="M46 5 L5 71" stroke-width="2.6" stroke-linecap="round"/><path d="M47 5 L55 60" stroke-width="2" stroke-linecap="round"/><path d="M41 8 L50 6M38 14 L49 9M35 20 L50 13" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="27" ry="3.6" fill="#000" stroke="none"/></g>')+'</svg>';
   var br=(b.brand||'').split(' ');var first=br.shift();
   return '<section class="sheet back"><i class="gb l"></i><i class="gb r"></i><div><div class="tag"><div class="seal">'+seal+'</div><div class="qr">'+qrSvg(b.qr)+'</div><div class="vu">'+esc(b.title)+'</div><div class="ph">'+ICON_PH+'<span>'+esc(b.phone)+'</span></div></div><div class="bn"><b>'+esc(first||'')+'</b> '+esc(br.join(' '))+'</div></div></section>';
 }
