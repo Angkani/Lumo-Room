@@ -101,7 +101,7 @@ function cleanDivision(v) {
   const gear = flag(v.gear);
   const digits = Math.floor(realNum(v.digits, 12));
   const out = {
-    id: id(v.id), name: text(v.name, 40), sub: text(v.sub, 40), kind: oneOf(v.kind, ["rental", "production"], "rental"), gear, logo: img(v.logo), digits: digits >= 1 ? digits : 4,
+    id: id(v.id), name: text(v.name, 40), sub: text(v.sub, 40), kind: oneOf(v.kind, ["rental", "production"], "rental"), gear, logo: img(v.logo), noSiteLogo: flag(v.noSiteLogo), digits: digits >= 1 ? digits : 4,
     types: {},
     defaults: {
       dueDays: Math.max(0, Math.min(365, Math.floor(realNum(dv.dueDays, 1e4)))), vat: realNum(dv.vat, 100), vatOn: flag(dv.vatOn), sigBy: text(dv.sigBy, 80),
