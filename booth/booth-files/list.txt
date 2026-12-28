@@ -1,0 +1,11 @@
+# Put this folder in your website as  public/booth-files  (beside public/booth).
+# Copy your pictures into it, then write each file name on its own line below (no # in front).
+#
+# Frame templates: CODE_name.png with see-through photo areas.
+#   CODE is SOLO-WIDE, SOLO-TALL, STRIP3, STRIP4, QUAD or MOTION
+# Start screen strips: home1.png  home2.png  home3.png  home4.png
+# Sample photo for template and filter previews: sample.jpg
+#
+# Example:
+# STRIP3_gold-party.png
+# sample.jpg
